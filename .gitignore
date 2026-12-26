@@ -32,3 +32,6 @@ scripts/.tmp
 
 # typescript
 *.tsbuildinfo
+
+.vercel
+.env*

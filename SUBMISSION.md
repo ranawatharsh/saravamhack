@@ -32,8 +32,8 @@ Four Sarvam products:
 All four Sarvam APIs are called server-side from Next.js route handlers with the `api-subscription-key` header (key lives in `SARVAM_API_KEY`, never exposed to the browser). Each guest turn runs: audio → `POST /speech-to-text` (Saaras v4) → `POST /v2/chat/completions` with OpenAI-style `tools` (Sarvam-105B, tool loop executed on the server) → `POST /text-to-speech` (Bulbul v4 Flash, MP3) → audio + reply + action cards + updated folio state returned to the browser. Mayura's `POST /translate` runs inside the order/ticket tools whenever the guest's note is in an Indic script.
 
 ### 5. Recording (15 seconds)
-**Watch here (no login needed):** `__LIVE_URL__/demo`
-**Direct MP4:** `__LIVE_URL__/demo.mp4`
+**Watch here (no login needed):** `https://atithi-voice-concierge.vercel.app/demo`
+**Direct MP4:** `https://atithi-voice-concierge.vercel.app/demo.mp4`
 
 *(The clip is 14.9 seconds, 1080p, with sound and burned-in captions. It is also committed in the repo at `public/demo.mp4`.)*
 
@@ -49,15 +49,15 @@ All four Sarvam APIs are called server-side from Next.js route handlers with the
 
 | What | URL |
 | --- | --- |
-| Live app | `__LIVE_URL__` |
-| 15-second demo page | `__LIVE_URL__/demo` |
-| Demo MP4 (direct) | `__LIVE_URL__/demo.mp4` |
+| Live app | `https://atithi-voice-concierge.vercel.app` |
+| 15-second demo page | `https://atithi-voice-concierge.vercel.app/demo` |
+| Demo MP4 (direct) | `https://atithi-voice-concierge.vercel.app/demo.mp4` |
 | GitHub repo | https://github.com/ranawatharsh/saravamhack |
 
 ## Before hitting submit
 
-1. Open `__LIVE_URL__/demo` in an **incognito window** (no login should be asked; video should play with sound).
-2. Open `__LIVE_URL__` in incognito, tap the mic once (or click a "Try saying" chip) to confirm the live key works.
+1. Open `https://atithi-voice-concierge.vercel.app/demo` in an **incognito window** (no login should be asked; video should play with sound).
+2. Open `https://atithi-voice-concierge.vercel.app` in incognito, tap the mic once (or click a "Try saying" chip) to confirm the live key works.
 3. Submit at https://tally.so/r/q5Pq27 before **11:59 PM IST today (Dec 26)**.
 4. (Bonus leaderboard points) Share the clip on X/LinkedIn/Instagram tagging **@SarvamAI** and **@SarvamForDevs**, then add the post link in the "Add a social post" form on the hackathon page.
 

@@ -5,8 +5,8 @@
 Built for the **Sarvam Year-End Hackathon** · Track: **Stop Procrastinating** (an agent that gets everyday tasks done for you) · Powered by **Saaras v4 · Sarvam-105B · Bulbul v4 Flash · Mayura**.
 
 <p>
-  <a href="__LIVE_URL__"><strong>Live app</strong></a> &nbsp;·&nbsp;
-  <a href="__LIVE_URL__/demo"><strong>15-second demo video</strong></a> &nbsp;·&nbsp;
+  <a href="https://atithi-voice-concierge.vercel.app"><strong>Live app</strong></a> &nbsp;·&nbsp;
+  <a href="https://atithi-voice-concierge.vercel.app/demo"><strong>15-second demo video</strong></a> &nbsp;·&nbsp;
   <a href="https://github.com/ranawatharsh/saravamhack"><strong>GitHub repo</strong></a>
 </p>
 
@@ -47,7 +47,7 @@ A hotel's front desk is the guest's remote control — but it is a phone line, a
 
 <p align="center"><img src="docs/screenshot-mobile.jpg" alt="Mobile view" width="300" /></p>
 
-There is also a [`/demo`](__LIVE_URL__/demo) page in the app that plays the 15-second clip (`public/demo.mp4`, 1080p with sound and captions).
+There is also a [`/demo`](https://atithi-voice-concierge.vercel.app/demo) page in the app that plays the 15-second clip (`public/demo.mp4`, 1080p with sound and captions).
 
 ---
 
@@ -213,6 +213,7 @@ All scripts load `SARVAM_API_KEY` from `.env` (or the process environment).
 | `npm run test:e2e:extended` | Late checkout within/after 2 PM, wake-up call, airport taxi, urgent escalation, Hinglish order, unknown-policy escalation, bill anytime |
 | `npm run test:ui` | Chrome via Playwright with a fake microphone: text prompts, a real voice turn (fake mic plays `scripts/.tmp/guest-order.wav`), dashboard KPIs, mobile overflow check, console error check, screenshots into `scripts/.tmp/shots/` |
 | `npm run demo:audio` / `npm run demo:record` | Regenerate the guest WAVs and re-record/remux `public/demo.mp4` + poster |
+| `npm run verify:live` | Checks the deployed site: health, home, `/demo`, video file and one real `/api/turn` order |
 
 Honest current limitations: the demo property and its PMS are simulated in local state (no real property-management or payment integration yet), express checkout marks the bill settled and emails are simulated, and the voice loop uses press-to-talk with automatic end-of-speech detection rather than always-on streaming. These are deliberate scope choices for the hackathon; the architecture leaves clear seams for a real PMS and telephony.
 
