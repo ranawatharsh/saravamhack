@@ -1,0 +1,30 @@
+{
+  "name": "atithi-voice-concierge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Atithi — 24/7 multilingual AI voice concierge for hotels and resorts, built with Sarvam AI (Saaras v4, Sarvam-105B, Bulbul v4 Flash, Mayura).",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "typecheck": "tsc --noEmit",
+    "smoke": "node scripts/smoke.mjs",
+    "demo:audio": "node scripts/make-guest-audio.mjs",
+    "demo:record": "node scripts/record-demo.mjs",
+    "test:e2e": "node scripts/e2e.mjs",
+    "test:e2e:extended": "node scripts/e2e2.mjs",
+    "test:ui": "node scripts/ui-test.mjs"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "^5.7.0"
+  }
+}

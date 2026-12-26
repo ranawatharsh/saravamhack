@@ -1,0 +1,8 @@
+# Files that should not be uploaded by the Vercel CLI
+scripts/.tmp
+scripts
+docs
+AGENTS.md
+SUBMISSION.md
+.env
+.env.local
