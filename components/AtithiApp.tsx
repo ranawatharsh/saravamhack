@@ -23,6 +23,10 @@ interface RecHandle {
   raf: number;
   finished: boolean;
   cancel: boolean;
+  /** True once the level analyser heard something above the noise floor. */
+  speechDetected: boolean;
+  /** False when Web Audio wasn't available, so we can't know if anything was said. */
+  hasAnalyser: boolean;
 }
 
 function uid(): string {
@@ -51,6 +55,11 @@ export default function AtithiApp() {
   const [level, setLevel] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  // Call mode: one tap starts a call that keeps listening after every reply
+  // until the guest taps "End call".
+  const [callActive, setCallActive] = useState(false);
+  const [callStartedAt, setCallStartedAt] = useState<number | null>(null);
+  const [callSeconds, setCallSeconds] = useState(0);
 
   const stateRef = useRef(state);
   const messagesRef = useRef<ChatMessage[]>(messages);
@@ -59,6 +68,9 @@ export default function AtithiApp() {
   const epochRef = useRef(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const recRef = useRef<RecHandle | null>(null);
+  const callActiveRef = useRef(false);
+  const autoListenRef = useRef<number | null>(null);
+  const viewRef = useRef<View>(view);
 
   const commitState = useCallback((next: AppState) => {
     stateRef.current = next;
@@ -89,6 +101,19 @@ export default function AtithiApp() {
   // -------------------------------------------------------------------------
   // Persistence (localStorage) + cross-tab sync
   // -------------------------------------------------------------------------
+
+  useEffect(() => {
+    viewRef.current = view;
+  }, [view]);
+
+  // Call duration timer shown in the voice stage while a call is active.
+  useEffect(() => {
+    if (!callActive || callStartedAt === null) return;
+    const tick = () => setCallSeconds(Math.floor((Date.now() - callStartedAt) / 1000));
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [callActive, callStartedAt]);
 
   useEffect(() => {
     let nextState: AppState | null = null;
@@ -171,6 +196,7 @@ export default function AtithiApp() {
   // Release the mic / audio when the app unmounts.
   useEffect(() => {
     return () => {
+      clearAutoListen();
       const h = recRef.current;
       if (h) {
         h.cancel = true;
@@ -204,6 +230,66 @@ export default function AtithiApp() {
   }, []);
 
   // -------------------------------------------------------------------------
+  // Call mode — tap once to start; the call keeps listening after each reply
+  // until the guest taps "End call".
+  // -------------------------------------------------------------------------
+
+  function clearAutoListen() {
+    if (autoListenRef.current !== null) {
+      window.clearTimeout(autoListenRef.current);
+      autoListenRef.current = null;
+    }
+  }
+
+  /** Drop the call UI flags without touching mic/audio (used when the mic can't start). */
+  function dropCallState() {
+    clearAutoListen();
+    callActiveRef.current = false;
+    setCallActive(false);
+    setCallStartedAt(null);
+    setCallSeconds(0);
+  }
+
+  /** After Atithi finishes speaking, reopen the mic automatically if we're still on the call. */
+  function scheduleAutoListen(delay = 420) {
+    clearAutoListen();
+    autoListenRef.current = window.setTimeout(() => {
+      autoListenRef.current = null;
+      if (!callActiveRef.current) return;
+      if (viewRef.current !== "guest") {
+        // The guest switched to the Front Desk tab — keep the call open but quiet.
+        setPhaseSafe("idle");
+        return;
+      }
+      if (!busyRef.current && phaseRef.current !== "thinking" && phaseRef.current !== "listening") {
+        void startListening();
+      }
+    }, delay);
+  }
+
+  function endCall() {
+    epochRef.current += 1; // discard any in-flight turn from this call
+    dropCallState();
+    if (recRef.current) stopListening(true);
+    stopPlayback();
+    busyRef.current = false;
+    setError(null);
+    setLevel(0);
+    setPhaseSafe("idle");
+  }
+
+  function startCall() {
+    if (callActiveRef.current) return;
+    clearAutoListen();
+    callActiveRef.current = true;
+    setCallActive(true);
+    setCallStartedAt(Date.now());
+    setCallSeconds(0);
+    setError(null);
+    void startListening();
+  }
+
+  // -------------------------------------------------------------------------
   // Playback
   // -------------------------------------------------------------------------
 
@@ -229,7 +315,12 @@ export default function AtithiApp() {
       const finish = () => {
         if (audioRef.current === audio) {
           audioRef.current = null;
-          setPhaseSafe("idle");
+          if (callActiveRef.current && viewRef.current === "guest") {
+            // Still on the call: reopen the mic as soon as the reply finishes.
+            scheduleAutoListen(420);
+          } else {
+            setPhaseSafe("idle");
+          }
         }
       };
       audio.onended = finish;
@@ -239,7 +330,8 @@ export default function AtithiApp() {
         setError("Autoplay was blocked — tap Replay on Atithi's message to hear the reply.");
       });
     } catch {
-      setPhaseSafe("idle");
+      if (callActiveRef.current && viewRef.current === "guest") scheduleAutoListen(320);
+      else setPhaseSafe("idle");
     }
   }
 
@@ -290,6 +382,7 @@ export default function AtithiApp() {
     setError(null);
 
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      if (callActiveRef.current) dropCallState();
       setError("Voice recording isn't available in this browser. Open the link in Chrome or Safari, or type your request below.");
       return;
     }
@@ -301,6 +394,7 @@ export default function AtithiApp() {
       });
     } catch (err) {
       const name = err instanceof DOMException ? err.name : "";
+      if (callActiveRef.current) dropCallState(); // a call can't continue without a microphone
       if (name === "NotAllowedError" || name === "SecurityError") {
         setError(
           "Microphone access is blocked. If you opened this link inside WhatsApp or Instagram, tap ⋯ and choose “Open in browser”, then allow the mic — or simply type your request below.",
@@ -329,6 +423,7 @@ export default function AtithiApp() {
         recorder = new MediaRecorder(stream);
       } catch {
         stream.getTracks().forEach((t) => t.stop());
+        if (callActiveRef.current) dropCallState();
         setError("Couldn't start recording on this browser. Please type your request below.");
         return;
       }
@@ -344,6 +439,8 @@ export default function AtithiApp() {
       raf: 0,
       finished: false,
       cancel: false,
+      speechDetected: false,
+      hasAnalyser: false,
     };
     recRef.current = h;
 
@@ -364,14 +461,16 @@ export default function AtithiApp() {
       cleanupRec(h);
       setLevel(0);
       if (cancelled) return;
-      if (h.chunks.length === 0) {
+
+      // Nothing was said (the guest paused, or tapped twice quickly): keep the
+      // call open and quiet instead of sending an empty clip to the API.
+      if (h.hasAnalyser && !h.speechDetected) {
         setPhaseSafe("idle");
-        setError("I couldn't capture any audio. Please try again or type below.");
         return;
       }
-      if (duration < 500) {
+      if (h.chunks.length === 0 || duration < 500) {
         setPhaseSafe("idle");
-        setError("That was very quick — tap the mic and speak your request.");
+        if (!callActiveRef.current) setError("That was very quick — tap the mic and speak your request.");
         return;
       }
       const type = (h.mime.split(";")[0] || "audio/webm").trim();
@@ -399,6 +498,7 @@ export default function AtithiApp() {
         analyser.fftSize = 1024;
         analyser.smoothingTimeConstant = 0.6;
         source.connect(analyser);
+        h.hasAnalyser = true;
         const buf = new Uint8Array(analyser.fftSize);
 
         let calibrated = 0;
@@ -427,6 +527,7 @@ export default function AtithiApp() {
           const threshold = Math.max(0.024, noiseFloor * 2.5);
           if (rms > threshold) {
             speechStarted = true;
+            h.speechDetected = true;
             lastVoiceAt = now;
           }
           if (now - lastLevelPush > 70) {
@@ -460,10 +561,19 @@ export default function AtithiApp() {
 
   function toggleMic() {
     if (phaseRef.current === "listening") {
+      // Finish this turn now (send what was said so far).
       stopListening(false);
       return;
     }
     if (phaseRef.current === "thinking" || busyRef.current) return;
+    if (!callActiveRef.current) {
+      // First tap starts a call.
+      startCall();
+      return;
+    }
+    // On a call: tapping while Atithi speaks (or while paused) interrupts and listens again.
+    clearAutoListen();
+    stopPlayback();
     void startListening();
   }
 
@@ -529,6 +639,7 @@ export default function AtithiApp() {
       } else {
         setPhaseSafe("idle");
         if (data.ttsError) console.warn("TTS unavailable:", data.ttsError);
+        if (callActiveRef.current && viewRef.current === "guest") scheduleAutoListen(600);
       }
     } catch (err) {
       if (epoch !== epochRef.current) return;
@@ -541,7 +652,7 @@ export default function AtithiApp() {
       setError(message);
       setPhaseSafe("idle");
     } finally {
-      busyRef.current = false;
+      if (epoch === epochRef.current) busyRef.current = false;
     }
   }
 
@@ -562,21 +673,12 @@ export default function AtithiApp() {
   }
 
   function clearChat() {
-    stopPlayback();
-    if (recRef.current) stopListening(true);
-    setError(null);
-    setPhaseSafe("idle");
+    endCall();
     commitMessages([]);
   }
 
   function resetAll() {
-    epochRef.current += 1;
-    if (recRef.current) stopListening(true);
-    stopPlayback();
-    busyRef.current = false;
-    setError(null);
-    setLevel(0);
-    setPhaseSafe("idle");
+    endCall();
     commitState(createInitialState());
     commitMessages([]);
   }
@@ -690,6 +792,9 @@ export default function AtithiApp() {
               setView("staff");
             }}
             onReset={resetAll}
+            callActive={callActive}
+            callSeconds={callSeconds}
+            onEndCall={endCall}
           />
         ) : (
           <StaffView state={state} onOrderStatus={updateOrderStatus} onTicketStatus={updateTicketStatus} />

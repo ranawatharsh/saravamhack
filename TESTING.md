@@ -43,6 +43,7 @@ Fill the blanks from the test (no names needed):
 | Potential first-run friction | What changed |
 | --- | --- |
 | New visitors don't know what to do or that there are two views | Dismissible **"First time here?"** strip with 3 numbered steps, shown only on the very first visit (including a shortcut that opens the Front Desk) |
+| Tapping the mic before every sentence felt like a walkie-talkie, not a concierge | **Call mode** — one tap starts a call: Atithi auto-relistens after every reply, the stage shows an **"On call · 00:12"** timer and an **End call** button; tapping the orb interrupts Atithi to speak; ~7s of silence pauses quietly ("Still on the call") instead of erroring |
 | After express checkout, orders are politely refused — testers would think the app broke | A **"Room 204 has completed express checkout — Start over"** banner appears with a one-tap reset |
 | Links sent on WhatsApp/Instagram open in an in-app browser that blocks the mic | Mic-blocked error now tells them to tap ⋯ → "Open in browser", or type instead |
 | Real speakers pause mid-sentence to think (the demo clip used a tighter pause) | Silence auto-stop relaxed to **~1.3s** (was 0.85s); max recording 12s; no-speech timeout 7s; tapping the orb still stops manually |
@@ -50,7 +51,7 @@ Fill the blanks from the test (no names needed):
 | Testers have no easy way to tell you what broke | Footer link **"Testing this? Tell us what got you stuck"** opens a pre-filled email |
 | Shared links on WhatsApp showed no preview | Added a 1200×630 Open Graph / Twitter share image (`/og.jpg`) and metadata |
 
-Everything above is verified by `npm run test:first-run` (onboarding visibility, checkout → Start over flow, Front Desk shortcut, mobile overflow = 0, no console errors) and re-verified on the deployed URL.
+Everything above is verified by `npm run test:first-run` (onboarding visibility, checkout → Start over flow, Front Desk shortcut, mobile overflow = 0, no console errors) and `npm run test:call` (one tap starts a call; two voice orders placed in a single call without touching the orb again; silent-mic quiet pause keeps the call open with no error; tap resumes; typed message works on the call; tapping the orb mid-reply interrupts; End call removes the call UI and stops further turns) — and both were re-verified on the deployed URL.
 
 ## 5. Known limitations testers may notice (not bugs)
 
@@ -59,3 +60,5 @@ Everything above is verified by `npm run test:first-run` (onboarding visibility,
 - Voice needs mic permission; typing and the "Try saying" chips always work as a fallback.
 - Checkout blocks further orders for Room 204 by design — use **Start over** to run the demo again.
 - 11 Indian languages + English are supported for speech; other languages fall back to English.
+- Call mode is turn-based inside a live call: Atithi reopens the mic after each reply, so interrupting it mid-sentence is done by **tapping the orb** (there is no always-on streaming or voice-only barge-in yet). If a tester just stays quiet, the call pauses quietly after ~7s and waits for a tap or **End call**.
+- Some testers may forget to press **End call** after they're done (the mic reopens after each reply) — note whether the coral "On call" pill and End call button made that obvious, or whether they expected the call to end by itself.

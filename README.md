@@ -49,7 +49,9 @@ A hotel's front desk is the guest's remote control — but it is a phone line, a
 
 <p align="center"><img src="docs/screenshot-onboarding.jpg" alt="First-visit onboarding strip with three steps" width="820" /></p>
 
-First-time visitors get a dismissible three-step "First time here?" strip; after express checkout a **Start over** banner appears instead of a dead-end. The usability test plan and first-run fixes are in [`TESTING.md`](TESTING.md).
+<p align="center"><img src="docs/screenshot-call.jpg" alt="Call mode: On call timer, End call button, and listening state" width="820" /></p>
+
+First-time visitors get a dismissible three-step "First time here?" strip; **one tap starts a call** with an `On call · 00:12` timer and an **End call** button; after express checkout a **Start over** banner appears instead of a dead-end. The usability test plan and first-run fixes are in [`TESTING.md`](TESTING.md).
 
 There is also a [`/demo`](https://atithi-voice-concierge.vercel.app/demo) page in the app that plays the 15-second clip (`public/demo.mp4`, 1080p with sound and captions).
 
@@ -85,12 +87,13 @@ flowchart LR
 
 **One turn, end to end**
 
-1. The guest taps the orb and speaks. The browser records with `MediaRecorder`, watches the mic level with a Web Audio analyser and **auto-stops after ~1.3s of silence** (or after 12s max, or on a second tap).
+1. The guest taps the orb once to **start a call** and speaks. The browser records with `MediaRecorder`, watches the mic level with a Web Audio analyser and **auto-stops after ~1.3s of silence** (or 12s max, or a second tap).
 2. `POST /api/turn` sends the audio to **Saaras v4**. The transcript + detected language come back in ~0.3–0.6s.
 3. The server builds a fresh system prompt (current resort time, guest, room, live folio total, hotel facts, full menu with ids, latest language/script hint) and calls **Sarvam-105B** with the conversation history and nine tool definitions.
 4. The agent loop executes tool calls, appends `role: "tool"` results, and repeats (max 5 steps) until the model returns a short spoken reply. Every tool mutates the guest's operational state and returns a structured `action` that becomes an on-screen card.
 5. **Bulbul v4 Flash** turns the reply into an MP3. The API returns `{ transcript, reply, audio, actions, state, meta }`; the browser appends the messages, plays the voice, shows action chips and updates the state everywhere (guest view, side panel, dashboard).
 6. If the guest wrote or said something in an Indic script (e.g. a Hindi special request), **Mayura** translates it to English and it appears on the staff ticket as “Translated by Mayura”.
+7. **The call continues.** About 0.4s after Bulbul finishes speaking, the mic reopens by itself for the guest's next request — no second tap. If the guest stays quiet, the mic closes after ~7s and the call waits quietly (“Still on the call”) until they tap the orb again or tap **End call** (which stops mic + playback and discards any in-flight turn). Switching to the Front Desk tab keeps the call open but pauses listening.
 
 **Tools available to the agent**
 
@@ -108,7 +111,7 @@ flowchart LR
 
 ### Design decisions worth knowing
 
-- **Voice-first, text-compatible.** Tap-to-talk with barge-in (tapping the mic while Atithi speaks interrupts playback). Every suggestion chip and the text box run the exact same `/api/turn` pipeline, so the app is fully usable without a microphone.
+- **Call mode, text-compatible.** One tap on the orb starts a call: Atithi listens, thinks, speaks, then **reopens the mic by itself** for the next request while the stage shows an `On call · 00:12` timer and an **End call** button. Tapping the orb while Atithi speaks interrupts it (barge-in); going quiet for ~7s closes the mic but keeps the call open ("Still on the call") instead of throwing an error; End call stops mic + playback, discards any in-flight turn and resets the stage. Every suggestion chip and the text box run the exact same `/api/turn` pipeline, so the app is fully usable without a microphone.
 - **Stateless server, no database.** The operational state (folios, orders, tickets, checkouts, wake-ups) is a small JSON snapshot stored in `localStorage` and passed with every turn, validated on the server (`normalizeState`). It works on serverless hosting with zero setup, syncs across tabs via `storage` events, and the **Reset** button restores the seeded demo data.
 - **Grounded, not hallucinated.** The system prompt contains the hotel's real facts and menu with prices; the model is told never to invent dishes/policies and to call `escalate_to_human` when unsure. The bill/checkout flow is enforced in the tool layer too (`confirm=true` requirement), not only in the prompt.
 - **Fast.** Typical text turn: **1.1–2.1s** total (Sarvam-105B conversations answers in ~150–400ms). Voice turn: ~2.1s including STT + TTS. Replies are capped at 20 words so spoken answers stay crisp.
@@ -118,7 +121,7 @@ flowchart LR
 
 ## 15-second demo — how the clip was recorded
 
-The clip at `public/demo.mp4` (14.92s, 1920×1080, H.264 + AAC) is not a mock-up; it is a real run of the app:
+The clip at `public/demo.mp4` (13.6s, 1920×1080, H.264 + AAC) is not a mock-up; it is a real run of the app:
 
 1. `scripts/record-demo.mjs` launches Chrome headless via Playwright with **Chrome's fake microphone device playing a guest voice line generated with Sarvam Bulbul** (`scripts/make-guest-audio.mjs`).
 2. The script clicks the real orb with a visible cursor overlay. The page records the fake mic, auto-stops on silence, calls `/api/turn` (Saaras → 105B → Bulbul), plays the real reply and updates the dashboard. The script clicks **Front Desk** and marks the new order **Preparing**.
@@ -204,7 +207,8 @@ scripts/
   make-guest-audio.mjs       generates the demo guest WAVs via Bulbul
   ui-test.mjs                Playwright UI test + screenshots with a fake microphone
   first-run-test.mjs         onboarding, checkout → Start over, Front Desk shortcut, mobile overflow
-  record-demo.mjs            records + muxes the 15-second demo video
+  call-mode-test.mjs         one tap → multi-turn call, quiet pause, resume, barge-in, End call
+  record-demo.mjs            records + muxes the 13.6-second demo video
   verify-live.mjs            checks the deployed production site end-to-end
 docs/                        README screenshots and demo poster
 TESTING.md                   Checkpoint 3 tester kit, feedback questions, first-run fixes
@@ -222,6 +226,7 @@ All scripts load `SARVAM_API_KEY` from `.env` (or the process environment).
 | `npm run test:e2e:extended` | Late checkout within/after 2 PM, wake-up call, airport taxi, urgent escalation, Hinglish order, unknown-policy escalation, bill anytime |
 | `npm run test:ui` | Chrome via Playwright with a fake microphone: text prompts, a real voice turn (fake mic plays `scripts/.tmp/guest-order.wav`), dashboard KPIs, mobile overflow check, console error check, screenshots into `scripts/.tmp/shots/` |
 | `npm run test:first-run` | Fresh-visitor checks: onboarding strip shows once and disappears after the first message, Front Desk shortcut, checkout → banner → Start over flow, footer feedback link, mobile overflow = 0, zero console errors |
+| `npm run test:call` | Call mode with fake mics: one tap starts a call; with a looping guest voice, **two orders are placed in one call without touching the orb**; with a silent mic, listening pauses quietly ("Still on the call", no error), tapping resumes, typed messages work on the call, tapping the orb mid-reply interrupts (barge-in), and End call removes all call UI and stops further turns |
 | `npm run demo:audio` / `npm run demo:record` | Regenerate the guest WAVs and re-record/remux `public/demo.mp4` + poster |
 | `npm run verify:live` | Checks the deployed site: health, home, `/demo`, video file and one real `/api/turn` order |
 

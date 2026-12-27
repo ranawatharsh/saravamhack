@@ -35,13 +35,13 @@ All four Sarvam APIs are called server-side from Next.js route handlers with the
 **Watch here (no login needed):** `https://atithi-voice-concierge.vercel.app/demo`
 **Direct MP4:** `https://atithi-voice-concierge.vercel.app/demo.mp4`
 
-*(The clip is 14.9 seconds, 1080p, with sound and burned-in captions. It is also committed in the repo at `public/demo.mp4`.)*
+*(The clip is 13.6 seconds, 1080p, with sound and burned-in captions. It is also committed in the repo at `public/demo.mp4`.)*
 
 **What happens in the clip:**
-- 0–2s: Guest Concierge open on Room 204's tablet.
-- 2–8s: Cursor taps the orb → "Listening…" → guest says "Hi! Can I get a veg club sandwich and two masala chais?" → auto-stops on silence → "Thinking…".
-- 8–13s: Atithi speaks the reply, shows the **Order** card (Veg Club Sandwich ×1, Masala Chai ×2 · ₹780 · ETA 25 min) and updates "Your recent requests".
-- 13–15s: Clicks **Front Desk** → the order is at the top of the live queue, folio 204 has the new ₹780 line (total ₹20,310), and the order is marked **Preparing**.
+- 0–1.5s: Guest Concierge open on Room 204's tablet for the first time.
+- 1.5–7.5s: Cursor taps the orb once → a call starts ("On call · 00:04", "Listening…") → guest says "Hi! Can I get a veg club sandwich and two masala chais?" → auto-stops on silence → "Thinking…".
+- 8–11.5s: Atithi speaks the reply ("Your veg club sandwich and two masala chai are on the way, 780 rupees, about 25 minutes."), the **Order** card appears (Veg Club Sandwich ×1, Masala Chai ×2 · ₹780 · ETA 25 min) and "Your recent requests" updates.
+- 11.7–13.6s: Clicks **Front Desk** → the order is at the top of the live queue, folio 204 has the new ₹780 line (total ₹20,310), and the cursor marks the order **Preparing**.
 
 ---
 

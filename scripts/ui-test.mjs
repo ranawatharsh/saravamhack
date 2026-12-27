@@ -100,6 +100,11 @@ report.voiceAction = (await page.locator(".action-chip").last().innerText().catc
 await page.waitForTimeout(600);
 await page.screenshot({ path: resolve(shots, "05-voice-result.png"), fullPage: true });
 
+// End the call before moving on to the dashboard.
+await page.locator(".end-call-btn").click({ timeout: 5000 });
+await page.waitForFunction(() => !document.querySelector(".end-call-btn") && !document.querySelector(".call-pill"), null, { timeout: 5000 });
+report.callEnded = true;
+
 // --- Front desk after voice order ------------------------------------------
 await page.getByRole("tab", { name: /Front Desk/i }).click();
 await page.waitForSelector(".staff-view", { timeout: 10000 });

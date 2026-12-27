@@ -31,6 +31,15 @@ interface GuestViewProps {
   onDismissOnboarding: () => void;
   onOpenStaff: () => void;
   onReset: () => void;
+  callActive: boolean;
+  callSeconds: number;
+  onEndCall: () => void;
+}
+
+function formatCallTime(totalSeconds: number): string {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const m = Math.floor(s / 60);
+  return `${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
 const PROMPTS: Array<{ icon: IconName; label: string; text: string }> = [
@@ -97,6 +106,9 @@ export default function GuestView({
   onDismissOnboarding,
   onOpenStaff,
   onReset,
+  callActive,
+  callSeconds,
+  onEndCall,
 }: GuestViewProps) {
   const [input, setInput] = useState("");
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -113,25 +125,37 @@ export default function GuestView({
   const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant");
 
   const stageTitle =
-    phase === "listening" ? "Listening…" : phase === "thinking" ? "Thinking…" : phase === "speaking" ? "Speaking…" : "Tap to speak";
+    phase === "listening"
+      ? "Listening…"
+      : phase === "thinking"
+        ? "Thinking…"
+        : phase === "speaking"
+          ? "Speaking…"
+          : callActive
+            ? "Still on the call"
+            : "Start a call";
 
   const caption =
     phase === "listening"
-      ? "Speak naturally — I'll stop listening when you pause."
+      ? "Speak naturally — I'll stop when you pause, answer, then keep listening for your next request."
       : phase === "thinking"
         ? "One moment, I'm checking with the team…"
         : phase === "speaking"
-          ? (lastAssistant?.text ?? "")
-          : "Room service, housekeeping, checkout or any question about your stay — in Hindi, English, Hinglish and more.";
+          ? (lastAssistant?.text ?? "Tap the orb to interrupt and say something else, or end the call.")
+          : callActive
+            ? "Take your time — tap the mic when you're ready to say something, or end the call."
+            : "Tap the mic to start a call. Room service, housekeeping, checkout or any question about your stay — in Hindi, English, Hinglish and more.";
 
   const orbLabel =
     phase === "listening"
-      ? "Stop listening"
+      ? "Finish speaking"
       : phase === "thinking"
         ? "Atithi is thinking"
         : phase === "speaking"
-          ? "Interrupt and speak again"
-          : "Tap to speak";
+          ? "Interrupt Atithi and speak"
+          : callActive
+            ? "Resume listening"
+            : "Start a call with Atithi";
 
   const roomOrders = state.orders.filter((o) => o.room === CURRENT_ROOM);
   const roomTickets = state.tickets.filter((t) => t.room === CURRENT_ROOM);
@@ -202,7 +226,7 @@ export default function GuestView({
             <li>
               <span>1</span>
               <p>
-                Tap the <b>mic</b> and ask for something — or pick a <b>Try saying</b> line.
+                Tap the <b>mic</b> to start a call and ask for something — or pick a <b>Try saying</b> line.
               </p>
             </li>
             <li>
@@ -232,10 +256,17 @@ export default function GuestView({
           {/* ---------------------------------------------------------------- */}
           <section className={`stage phase-${phase}`} aria-label="Voice concierge">
             <div className="stage-top">
-              <span className="stage-pill">
-                <i aria-hidden="true" />
-                Room {room.number} · {room.guestName}
-              </span>
+              <div className="stage-top-left">
+                <span className="stage-pill">
+                  <i aria-hidden="true" />
+                  Room {room.number} · {room.guestName}
+                </span>
+                {callActive && (
+                  <span className="call-pill" role="status" aria-live="polite">
+                    <i aria-hidden="true" /> On call · {formatCallTime(callSeconds)}
+                  </span>
+                )}
+              </div>
               <span className="stage-tag">
                 <Icon name="globe" size={13} /> 11 Indian languages + English
               </span>
@@ -285,12 +316,27 @@ export default function GuestView({
                   />
                 ))}
               </div>
+
+              {callActive && (
+                <button type="button" className="end-call-btn" onClick={onEndCall}>
+                  <Icon name="phone-off" size={17} />
+                  End call
+                </button>
+              )}
             </div>
 
             <div className="stage-foot">
               <span>
                 <Icon name="mic" size={13} />
-                {phase === "listening" ? "Tap the orb again to stop" : "Tap the orb, then speak naturally"}
+                {phase === "listening"
+                  ? "Tap the orb when you're done speaking"
+                  : phase === "thinking"
+                    ? "Atithi is thinking…"
+                    : phase === "speaking"
+                      ? "Tap the orb to interrupt"
+                      : callActive
+                        ? "Tap the orb to continue, or end the call"
+                        : "Tap the orb once to start a call"}
               </span>
               <span className="stage-stack">
                 <b>Saaras v4</b> <i>→</i> <b>Sarvam-105B</b> <i>→</i> <b>Bulbul v4 Flash</b>
