@@ -47,6 +47,10 @@ A hotel's front desk is the guest's remote control — but it is a phone line, a
 
 <p align="center"><img src="docs/screenshot-mobile.jpg" alt="Mobile view" width="300" /></p>
 
+<p align="center"><img src="docs/screenshot-onboarding.jpg" alt="First-visit onboarding strip with three steps" width="820" /></p>
+
+First-time visitors get a dismissible three-step "First time here?" strip; after express checkout a **Start over** banner appears instead of a dead-end. The usability test plan and first-run fixes are in [`TESTING.md`](TESTING.md).
+
 There is also a [`/demo`](https://atithi-voice-concierge.vercel.app/demo) page in the app that plays the 15-second clip (`public/demo.mp4`, 1080p with sound and captions).
 
 ---
@@ -81,7 +85,7 @@ flowchart LR
 
 **One turn, end to end**
 
-1. The guest taps the orb and speaks. The browser records with `MediaRecorder`, watches the mic level with a Web Audio analyser and **auto-stops ~0.85s after the guest stops speaking** (or after 12s max, or on a second tap).
+1. The guest taps the orb and speaks. The browser records with `MediaRecorder`, watches the mic level with a Web Audio analyser and **auto-stops after ~1.3s of silence** (or after 12s max, or on a second tap).
 2. `POST /api/turn` sends the audio to **Saaras v4**. The transcript + detected language come back in ~0.3–0.6s.
 3. The server builds a fresh system prompt (current resort time, guest, room, live folio total, hotel facts, full menu with ids, latest language/script hint) and calls **Sarvam-105B** with the conversation history and nine tool definitions.
 4. The agent loop executes tool calls, appends `role: "tool"` results, and repeats (max 5 steps) until the model returns a short spoken reply. Every tool mutates the guest's operational state and returns a structured `action` that becomes an on-screen card.
@@ -110,6 +114,7 @@ flowchart LR
 - **Fast.** Typical text turn: **1.1–2.1s** total (Sarvam-105B conversations answers in ~150–400ms). Voice turn: ~2.1s including STT + TTS. Replies are capped at 20 words so spoken answers stay crisp.
 - **Resilient.** Per-request timeouts, friendly error banners (bad key / no credits / rate limit / mic blocked), speaker fallback for TTS, model fallback for chat, TTS failure still returns the text reply, mic-permission guidance. The UI shows a small latency chip with a tooltip breaking down STT / LLM / TTS milliseconds.
 - **Demo-safe.** Seeded with a realistic in-house guest (Aarav Sharma, Room 204), other rooms' orders/tickets, and folios so the dashboard looks alive on first open.
+- **First-run friendly (for people who have never seen it).** A dismissible three-step "First time here?" strip appears only on the first visit and links straight to the Front Desk. After express checkout, a "Start over" banner explains why new orders are declined and resets in one tap. Mic errors mention the WhatsApp/Instagram in-app browser fix (open in browser, or type instead), and a footer link opens a pre-filled feedback email. See [`TESTING.md`](TESTING.md).
 
 ## 15-second demo — how the clip was recorded
 
@@ -191,14 +196,18 @@ lib/
   agent.ts                   system prompt + tool-calling loop + fallbacks
 public/
   demo.mp4, demo-poster.jpg  the 15-second demo clip and poster
+  og.jpg                     1200×630 Open Graph / WhatsApp share preview
 scripts/
   smoke.mjs                  live smoke test of all four Sarvam endpoints
   e2e.mjs                    full text-turn suite: FAQ, order, Hindi, checkout guard
   e2e2.mjs                   late checkout, wake-up, taxi, escalation, Hinglish
   make-guest-audio.mjs       generates the demo guest WAVs via Bulbul
   ui-test.mjs                Playwright UI test + screenshots with a fake microphone
+  first-run-test.mjs         onboarding, checkout → Start over, Front Desk shortcut, mobile overflow
   record-demo.mjs            records + muxes the 15-second demo video
+  verify-live.mjs            checks the deployed production site end-to-end
 docs/                        README screenshots and demo poster
+TESTING.md                   Checkpoint 3 tester kit, feedback questions, first-run fixes
 ```
 
 ## Scripts & testing
@@ -212,6 +221,7 @@ All scripts load `SARVAM_API_KEY` from `.env` (or the process environment).
 | `npm run test:e2e` | Needs a running server: WiFi FAQ (no tools), room-service order with notes, Hindi housekeeping, maintenance, breakfast FAQ, two-step checkout (must not check out before confirmation, then completes), post-checkout order refusal |
 | `npm run test:e2e:extended` | Late checkout within/after 2 PM, wake-up call, airport taxi, urgent escalation, Hinglish order, unknown-policy escalation, bill anytime |
 | `npm run test:ui` | Chrome via Playwright with a fake microphone: text prompts, a real voice turn (fake mic plays `scripts/.tmp/guest-order.wav`), dashboard KPIs, mobile overflow check, console error check, screenshots into `scripts/.tmp/shots/` |
+| `npm run test:first-run` | Fresh-visitor checks: onboarding strip shows once and disappears after the first message, Front Desk shortcut, checkout → banner → Start over flow, footer feedback link, mobile overflow = 0, zero console errors |
 | `npm run demo:audio` / `npm run demo:record` | Regenerate the guest WAVs and re-record/remux `public/demo.mp4` + poster |
 | `npm run verify:live` | Checks the deployed site: health, home, `/demo`, video file and one real `/api/turn` order |
 
@@ -230,3 +240,4 @@ Honest current limitations: the demo property and its PMS are simulated in local
 - **Event:** Sarvam Year-End Hackathon (Dec 25–30) · [event page](https://sarvam-year-end-hackathon.vercel.app/)
 - **Track:** Stop Procrastinating — *“Build an agent that gets everyday tasks done for you.”* Atithi is an agent that gets the everyday requests of a hotel stay done — in one spoken sentence.
 - **Checkpoint 2 ("It's Alive!") answers:** see [`SUBMISSION.md`](SUBMISSION.md).
+- **Checkpoint 3 (usability test) kit:** see [`TESTING.md`](TESTING.md) — friend invite message, feedback questions, answer template and the first-run fixes made before sharing.

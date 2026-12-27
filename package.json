@@ -14,6 +14,7 @@
     "test:e2e": "node scripts/e2e.mjs",
     "test:e2e:extended": "node scripts/e2e2.mjs",
     "test:ui": "node scripts/ui-test.mjs",
+    "test:first-run": "node scripts/first-run-test.mjs",
     "verify:live": "node scripts/verify-live.mjs"
   },
   "dependencies": {

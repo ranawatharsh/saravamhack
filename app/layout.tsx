@@ -18,6 +18,7 @@ const sans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://atithi-voice-concierge.vercel.app"),
   title: "Atithi — AI Voice Concierge for Hotels & Resorts",
   description:
     "Atithi is a 24/7 multilingual voice concierge for hotels and resorts. Guests speak naturally; Atithi takes room service orders, sends housekeeping, fixes issues, settles bills and answers questions — built with Sarvam AI (Saaras v4, Sarvam-105B, Bulbul v4 Flash, Mayura).",
@@ -28,6 +29,16 @@ export const metadata: Metadata = {
     description:
       "A 24/7 multilingual voice concierge that takes room service orders, handles checkout and routes every guest request to the front desk — in 11 Indian languages.",
     type: "website",
+    url: "/",
+    siteName: "Atithi",
+    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "Atithi voice concierge — a guest asks, Atithi gets it done" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Atithi — AI Voice Concierge for Hotels & Resorts",
+    description:
+      "Speak in any Indian language — Atithi takes the order, settles the bill and updates the front desk. Built with Sarvam AI.",
+    images: ["/og.jpg"],
   },
 };
 

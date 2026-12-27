@@ -27,6 +27,10 @@ interface GuestViewProps {
   onReplay: (msg: ChatMessage) => void;
   onClearChat: () => void;
   onDismissError: () => void;
+  showOnboarding: boolean;
+  onDismissOnboarding: () => void;
+  onOpenStaff: () => void;
+  onReset: () => void;
 }
 
 const PROMPTS: Array<{ icon: IconName; label: string; text: string }> = [
@@ -89,6 +93,10 @@ export default function GuestView({
   onReplay,
   onClearChat,
   onDismissError,
+  showOnboarding,
+  onDismissOnboarding,
+  onOpenStaff,
+  onReset,
 }: GuestViewProps) {
   const [input, setInput] = useState("");
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -101,6 +109,7 @@ export default function GuestView({
 
   const room = getRoom(CURRENT_ROOM);
   const busy = phase === "thinking";
+  const checkedOut = state.checkedOut.includes(CURRENT_ROOM);
   const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant");
 
   const stageTitle =
@@ -183,6 +192,39 @@ export default function GuestView({
         </div>
       </div>
 
+      {showOnboarding && (
+        <section className="onboard-strip" aria-label="How to try Atithi">
+          <div className="onboard-lead">
+            <span className="onboard-badge">First time here?</span>
+            <p>Try it in three small steps — no explanation needed.</p>
+          </div>
+          <ol className="onboard-steps">
+            <li>
+              <span>1</span>
+              <p>
+                Tap the <b>mic</b> and ask for something — or pick a <b>Try saying</b> line.
+              </p>
+            </li>
+            <li>
+              <span>2</span>
+              <p>Atithi takes the action and replies out loud.</p>
+            </li>
+            <li>
+              <span>3</span>
+              <p>
+                <button type="button" className="onboard-link" onClick={onOpenStaff}>
+                  Open the Front Desk
+                </button>{" "}
+                tab to watch it land live.
+              </p>
+            </li>
+          </ol>
+          <button type="button" className="onboard-close" onClick={onDismissOnboarding} aria-label="Dismiss tips">
+            ×
+          </button>
+        </section>
+      )}
+
       <div className="guest-grid">
         <div className="guest-main">
           {/* ---------------------------------------------------------------- */}
@@ -262,6 +304,21 @@ export default function GuestView({
               <span>{error}</span>
               <button type="button" onClick={onDismissError} aria-label="Dismiss message">
                 ×
+              </button>
+            </div>
+          )}
+
+          {checkedOut && (
+            <div className="checkout-banner" role="status">
+              <span className="checkout-badge" aria-hidden="true">
+                <Icon name="check" size={14} />
+              </span>
+              <div className="checkout-copy">
+                <b>Room 204 has completed express checkout.</b>
+                <span>New orders will be politely declined now. Start over to explore the concierge again.</span>
+              </div>
+              <button type="button" className="checkout-reset" onClick={onReset}>
+                <Icon name="rotate" size={14} /> Start over
               </button>
             </div>
           )}
@@ -347,7 +404,11 @@ export default function GuestView({
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Or type your request — e.g. “Send a masala chai to my room”"
+                placeholder={
+                  checkedOut
+                    ? "Room 204 has checked out — ask a question or tap Start over"
+                    : "Or type your request — e.g. “Send a masala chai to my room”"
+                }
                 aria-label="Type a request"
                 autoComplete="off"
                 disabled={busy}

@@ -9,6 +9,7 @@ import type { AppState, ChatMessage, OrderStatus, Phase, TicketStatus, TurnRespo
 
 const STATE_KEY = "atithi.state.v2";
 const MESSAGES_KEY = "atithi.messages.v2";
+const ONBOARD_KEY = "atithi.onboarded.v1";
 
 type View = "guest" | "staff";
 
@@ -49,6 +50,7 @@ export default function AtithiApp() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [level, setLevel] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [showOnboarding, setShowOnboarding] = useState(false);
 
   const stateRef = useRef(state);
   const messagesRef = useRef<ChatMessage[]>(messages);
@@ -71,6 +73,17 @@ export default function AtithiApp() {
   const setPhaseSafe = useCallback((next: Phase) => {
     phaseRef.current = next;
     setPhase(next);
+  }, []);
+
+  // First visit: show the 3-step "how to try it" strip until the guest does
+  // something (voice, text, chip or opens the front desk).
+  const markOnboarded = useCallback(() => {
+    setShowOnboarding(false);
+    try {
+      window.localStorage.setItem(ONBOARD_KEY, "1");
+    } catch {
+      /* ignore */
+    }
   }, []);
 
   // -------------------------------------------------------------------------
@@ -103,8 +116,15 @@ export default function AtithiApp() {
     } catch {
       /* ignore */
     }
+    let onboarded = true;
+    try {
+      onboarded = window.localStorage.getItem(ONBOARD_KEY) === "1";
+    } catch {
+      onboarded = true;
+    }
     commitState(nextState ?? createInitialState());
     commitMessages(nextMessages);
+    setShowOnboarding(!onboarded && nextMessages.length === 0);
     setHydrated(true);
   }, [commitState, commitMessages]);
 
@@ -270,7 +290,7 @@ export default function AtithiApp() {
     setError(null);
 
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      setError("Voice recording isn't available in this browser. You can type your request below.");
+      setError("Voice recording isn't available in this browser. Open the link in Chrome or Safari, or type your request below.");
       return;
     }
 
@@ -282,7 +302,9 @@ export default function AtithiApp() {
     } catch (err) {
       const name = err instanceof DOMException ? err.name : "";
       if (name === "NotAllowedError" || name === "SecurityError") {
-        setError("Microphone access is blocked. Allow the mic in your browser settings (look for the lock icon in the address bar), or type your request below.");
+        setError(
+          "Microphone access is blocked. If you opened this link inside WhatsApp or Instagram, tap ⋯ and choose “Open in browser”, then allow the mic — or simply type your request below.",
+        );
       } else if (name === "NotFoundError" || name === "DevicesNotFoundError") {
         setError("No microphone was found on this device. Type your request below instead.");
       } else {
@@ -368,6 +390,10 @@ export default function AtithiApp() {
       if (AudioCtor) {
         const audioCtx = new AudioCtor();
         h.audioCtx = audioCtx;
+        // iOS Safari may start the context suspended after an async getUserMedia.
+        if (audioCtx.state === "suspended") {
+          void audioCtx.resume().catch(() => {});
+        }
         const source = audioCtx.createMediaStreamSource(stream);
         const analyser = audioCtx.createAnalyser();
         analyser.fftSize = 1024;
@@ -413,11 +439,13 @@ export default function AtithiApp() {
             stopListening();
             return;
           }
-          if (speechStarted && now - lastVoiceAt > 850) {
+          // Real guests pause mid-sentence to think, so wait ~1.3s of silence
+          // before ending the turn (and 7s total if they never start speaking).
+          if (speechStarted && now - lastVoiceAt > 1300) {
             stopListening();
             return;
           }
-          if (!speechStarted && elapsed > 5500) {
+          if (!speechStarted && elapsed > 7000) {
             stopListening();
             return;
           }
@@ -494,6 +522,7 @@ export default function AtithiApp() {
       };
       commitMessages([...messagesRef.current, userMsg, assistantMsg]);
       commitState(normalizeState(data.state));
+      markOnboarded();
 
       if (data.audio) {
         playReply(data.audio);
@@ -654,6 +683,13 @@ export default function AtithiApp() {
             onReplay={replay}
             onClearChat={clearChat}
             onDismissError={() => setError(null)}
+            showOnboarding={showOnboarding}
+            onDismissOnboarding={markOnboarded}
+            onOpenStaff={() => {
+              markOnboarded();
+              setView("staff");
+            }}
+            onReset={resetAll}
           />
         ) : (
           <StaffView state={state} onOrderStatus={updateOrderStatus} onTicketStatus={updateTicketStatus} />
@@ -671,6 +707,12 @@ export default function AtithiApp() {
           <span className="footer-stack">
             Powered by Sarvam AI <i>·</i> Saaras v4 <i>→</i> Sarvam-105B <i>→</i> Bulbul v4 Flash <i>+</i> Mayura
           </span>
+          <a
+            className="footer-link"
+            href="mailto:ranawatharsh06@gmail.com?subject=Atithi%20demo%20feedback&body=What%20I%20tried%3A%0AWhere%20I%20got%20stuck%3A%0AWhat%20surprised%20me%3A%0A"
+          >
+            Testing this? Tell us what got you stuck
+          </a>
         </div>
       </footer>
     </div>
