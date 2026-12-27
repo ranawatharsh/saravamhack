@@ -16,6 +16,7 @@
     "test:ui": "node scripts/ui-test.mjs",
     "test:first-run": "node scripts/first-run-test.mjs",
     "test:call": "node scripts/call-mode-test.mjs",
+    "test:menu-guard": "node scripts/menu-guard-test.mjs",
     "verify:live": "node scripts/verify-live.mjs"
   },
   "dependencies": {

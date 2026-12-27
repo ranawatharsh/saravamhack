@@ -208,6 +208,7 @@ scripts/
   ui-test.mjs                Playwright UI test + screenshots with a fake microphone
   first-run-test.mjs         onboarding, checkout → Start over, Front Desk shortcut, mobile overflow
   call-mode-test.mjs         one tap → multi-turn call, quiet pause, resume, barge-in, End call
+  menu-guard-test.mjs        off-menu requests: apologise, offer an alternative, never order/charge
   record-demo.mjs            records + muxes the 13.6-second demo video
   verify-live.mjs            checks the deployed production site end-to-end
 docs/                        README screenshots and demo poster
@@ -227,6 +228,7 @@ All scripts load `SARVAM_API_KEY` from `.env` (or the process environment).
 | `npm run test:ui` | Chrome via Playwright with a fake microphone: text prompts, a real voice turn (fake mic plays `scripts/.tmp/guest-order.wav`), dashboard KPIs, mobile overflow check, console error check, screenshots into `scripts/.tmp/shots/` |
 | `npm run test:first-run` | Fresh-visitor checks: onboarding strip shows once and disappears after the first message, Front Desk shortcut, checkout → banner → Start over flow, footer feedback link, mobile overflow = 0, zero console errors |
 | `npm run test:call` | Call mode with fake mics: one tap starts a call; with a looping guest voice, **two orders are placed in one call without touching the orb**; with a silent mic, listening pauses quietly ("Still on the call", no error), tapping resumes, typed messages work on the call, tapping the orb mid-reply interrupts (barge-in), and End call removes all call UI and stops further turns |
+| `npm run test:menu-guard` | Off-menu exception path (3 cases, runs against the live URL by default): Atithi apologises, names the unavailable item, offers a specific in-menu alternative with its price, places **no** order and invents no dish/price |
 | `npm run demo:audio` / `npm run demo:record` | Regenerate the guest WAVs and re-record/remux `public/demo.mp4` + poster |
 | `npm run verify:live` | Checks the deployed site: health, home, `/demo`, video file and one real `/api/turn` order |
 
