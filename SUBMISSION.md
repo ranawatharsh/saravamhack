@@ -67,8 +67,10 @@ All four Sarvam APIs are called server-side from Next.js route handlers with the
 
 | What | URL |
 | --- | --- |
-| Live app | `https://atithi-voice-concierge.vercel.app` |
-| 15-second demo page | `https://atithi-voice-concierge.vercel.app/demo` |
+| Live app (landing) | `https://atithi-voice-concierge.vercel.app` |
+| Guest demo — Room 204 (live guest portal) | `https://atithi-voice-concierge.vercel.app/r/aranya/204?k=aranya-204-demo` |
+| Hotel login / demo front desk | `https://atithi-voice-concierge.vercel.app/login` |
+| Demo page (13.6s clip) | `https://atithi-voice-concierge.vercel.app/demo` |
 | Demo MP4 (direct) | `https://atithi-voice-concierge.vercel.app/demo.mp4` |
 | GitHub repo | https://github.com/ranawatharsh/saravamhack |
 
