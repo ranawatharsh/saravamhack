@@ -32,8 +32,8 @@ for (const [path, needle] of [
   const room = await fetch(`${BASE}/api/public/room?slug=aranya&room=204&k=aranya-204-demo`);
   const json = await room.json().catch(() => ({}));
   check("demo guest room resolves", room.status === 200 && json.stay?.guestName === "Aarav Sharma" && json.stay?.propertyName === "Aranya Beach Resort", json.error);
-  const folio = (json.state?.folios?.["204"] || []).reduce((s, f) => s + f.amount, 0);
-  check("demo folio is intact (₹19,530)", folio === 19530, folio);
+  const folioEntries = json.state?.folios?.["204"] || [];
+  check("demo folio seed present (room tariff charge)", folioEntries.some((f) => f.amount === 16000 && /Room tariff/i.test(f.label)), folioEntries);
   const ordersBefore = json.state?.orders?.length ?? -1;
 
   const bad = await fetch(`${BASE}/api/public/room?slug=aranya&room=204&k=wrong`);

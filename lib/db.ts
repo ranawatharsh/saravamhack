@@ -27,6 +27,9 @@ export function getPool(): pg.Pool {
       max: 6,
       idleTimeoutMillis: 10_000,
       connectionTimeoutMillis: 10_000,
+      // Never let a lock wait or slow query hang a serverless invocation forever.
+      statement_timeout: 20_000,
+      query_timeout: 25_000,
     });
     // A dropped idle client should not crash the serverless function.
     global.__atithiPool.on("error", (err) => {

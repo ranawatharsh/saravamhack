@@ -111,8 +111,9 @@ try {
   {
     const demo = await api("/api/public/room?slug=aranya&room=204&k=aranya-204-demo");
     check("demo room resolves with seeded stay", demo.status === 200 && demo.data.stay?.guestName === "Aarav Sharma" && demo.data.stay?.propertyName === "Aranya Beach Resort");
-    const folioTotal = (demo.data.state?.folios?.["204"] || []).reduce((s, f) => s + f.amount, 0);
-    check("demo folio seeded (₹19,530)", folioTotal === 19530, folioTotal);
+    const folio = demo.data.state?.folios?.["204"] || [];
+    const seededTariff = folio.some((f) => f.amount === 16000 && /Room tariff/i.test(f.label));
+    check("demo folio seeded (room tariff charge present; live orders may add to it)", seededTariff, folio);
     const bad = await api("/api/public/room?slug=aranya&room=204&k=wrong-key");
     check("guest room rejects wrong key", bad.status === 403);
     const guestPage = await api("/r/aranya/204?k=aranya-204-demo");
@@ -186,12 +187,13 @@ try {
     form.append("slug", slug);
     form.append("room", "101");
     form.append("key", key);
-    form.append("text", "Hi, can I get a Chicken Tikka Roll and a Masala Chai to my room?");
+    form.append("text", "Hi, can I get a Chicken Tikka Roll and a Masala Chai to my room? Less spicy, please.");
     const t1 = await api("/api/public/turn", { method: "POST", form });
     check("voice-turn pipeline (text input) places order", t1.status === 200 && t1.data.ok === true && t1.data.actions?.some((a) => a.kind === "order") && t1.data.audio, { status: t1.status, actions: t1.data.actions, err: t1.data.error });
     check("reply mentions total (₹520 = 340 + 180)", /520/.test(t1.data.reply || ""), t1.data.reply);
     const orders = t1.data.state?.orders || [];
     check("order stored in DB (1 order, ₹520)", orders.length === 1 && orders[0].total === 520 && orders[0].room === "101", orders[0]);
+    check("special note captured on order + surfaced on the guest action card", /spicy/i.test(orders[0]?.notes || "") && /spicy/i.test(t1.data.actions?.find((a) => a.kind === "order")?.notes || ""), { orderNotes: orders[0]?.notes, action: t1.data.actions?.[0] });
     const folio = (t1.data.state?.folios?.["101"] || []).reduce((s, f) => s + f.amount, 0);
     check("folio charged ₹520", folio === 520, folio);
 
@@ -227,6 +229,8 @@ try {
     );
 
     const desk = await api("/api/desk/state", { cookie: ownerCookie });
+    const notedOrder = desk.data.snapshot.state.orders.find((o) => o.room === "101" && /spicy/i.test(o.notes || ""));
+    check("desk queue carries the special note for the kitchen", Boolean(notedOrder), desk.data.snapshot.state.orders.map((o) => ({ id: o.id, notes: o.notes })));
     const order = desk.data.snapshot.state.orders.find((o) => o.room === "101" && o.status === "placed");
     check("desk sees the placed order", Boolean(order), desk.data.snapshot.state.orders.map((o) => `${o.id}:${o.status}`));
     const upd = await api(`/api/desk/orders/${order.id}`, { method: "PATCH", cookie: ownerCookie, json: { status: "preparing" } });

@@ -231,30 +231,27 @@ function minutesAgo(n: number): Date {
 // ---------------------------------------------------------------------------
 
 export async function initAndSeed(pool: pg.Pool): Promise<void> {
+  // Everything (lock + DDL + seed) runs in ONE transaction with a
+  // transaction-level advisory lock. Postgres releases xact locks automatically
+  // on COMMIT/ROLLBACK, so this is safe on poolers (Neon/PgBouncer) and can
+  // never leave a session lock stuck if a serverless instance dies mid-way.
   const client = await pool.connect();
   try {
-    // Session-level lock so concurrent cold starts don't race CREATE TABLE.
-    await client.query("select pg_advisory_lock(918273646)");
-    try {
-      await client.query(SCHEMA_SQL);
-      await client.query("BEGIN");
-      // Serialize the seed itself across instances/processes.
-      await client.query("select pg_advisory_xact_lock(918273645)");
-      const existing = await client.query("select id from properties where slug = $1", [DEMO.slug]);
-      if ((existing.rowCount ?? 0) === 0) {
-        await seedDemo(client);
-      }
-      await client.query("COMMIT");
-    } catch (err) {
-      try {
-        await client.query("ROLLBACK");
-      } catch {
-        /* ignore */
-      }
-      throw err;
-    } finally {
-      await client.query("select pg_advisory_unlock(918273646)").catch(() => {});
+    await client.query("BEGIN");
+    await client.query("select pg_advisory_xact_lock(918273646)");
+    await client.query(SCHEMA_SQL);
+    const existing = await client.query("select id from properties where slug = $1", [DEMO.slug]);
+    if ((existing.rowCount ?? 0) === 0) {
+      await seedDemo(client);
     }
+    await client.query("COMMIT");
+  } catch (err) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      /* ignore */
+    }
+    throw err;
   } finally {
     client.release();
   }

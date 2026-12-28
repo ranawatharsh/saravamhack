@@ -360,6 +360,7 @@ export async function executeTool(name: string, rawArgs: string, ctx: ToolContex
           id: order.id,
           label: `Order ${order.id}`,
           detail: `${summary} · ${formatINR(total)} · ETA ${etaMins} min`,
+          ...(notes ? { notes } : {}),
           amount: total,
           status: "placed",
         },

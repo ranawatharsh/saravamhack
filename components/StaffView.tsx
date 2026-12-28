@@ -284,7 +284,14 @@ function OrderCard({ order, now, onStatus }: { order: Order; now: number; onStat
           {order.items.map((i) => `${i.name} × ${i.qty}`).join("  ·  ")}
         </p>
 
-        {order.notes && <p className="queue-note">Guest note: “{order.notes}”</p>}
+        {order.notes && (
+          <p className="queue-note">
+            <Icon name="alert" size={13} />
+            <span>
+              <b>Kitchen note:</b> “{order.notes}”
+            </span>
+          </p>
+        )}
 
         {order.staffNote && (
           <div className="staff-note">

@@ -53,7 +53,9 @@ Fill the blanks from the test (no names needed):
 | Shared links had no preview | 1200×630 share image (`/og.jpg`) + Open Graph/Twitter metadata |
 | "How would a real hotel actually use this?" (v2, Dec 28) | Multi-tenant accounts (signup/login/sessions), onboarding wizard, **admin panel** for rooms + printable QR codes, menu editor, hotel-facts editor, staff logins, **PMS check-in/out API + webhooks**, and a live authenticated front desk |
 
-Verified locally and on the deployed URL: `npm run test:ui` (23 checks incl. fake-mic voice call → order → desk queue, zero console errors) and `npm run verify:live`.
+Verified locally and on the deployed URL: `npm run test:ui` (25 checks incl. fake-mic voice call → order → desk queue, guest order-card note + kitchen note box, zero console errors) and `npm run verify:live`.
+
+> **Tester-driven fix (Dec 28):** a Hinglish test ("two chai and a sandwich, less spicy") surfaced that the note appeared in the voice reply but not on the order card. Fixed: notes now render as an amber **"Note for the kitchen: …"** pill on the guest's order card, and the front-desk queue shows a highlighted **Kitchen note** box. Covered by e2e + UI tests.
 
 ## 5. Known limitations testers may notice (not bugs)
 

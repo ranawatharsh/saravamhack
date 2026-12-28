@@ -168,7 +168,7 @@ try {
   await demoPage.waitForTimeout(800);
   const deskText = await demoPage.locator("body").innerText();
   check("demo desk: loads Aranya dashboard", deskText.includes("Aranya Beach Resort") && deskText.includes("Requests & orders"));
-  check("demo desk: shows seeded queue + folios", deskText.includes("Room 112") && deskText.includes("Extra bath towels") && deskText.includes("₹19,530"));
+  check("demo desk: shows seeded queue + folios", deskText.includes("Room 112") && deskText.includes("Extra bath towels") && deskText.includes("Room tariff"));
   await demoPage.screenshot({ path: resolve(shots, "v2-desk.png"), fullPage: true });
   await demoCtx.close();
   report.demoDeskViaButton = true;
@@ -261,6 +261,19 @@ try {
   await voicePage.locator(".end-call-btn").click();
   await voicePage.waitForFunction(() => !document.querySelector(".end-call-btn") && !document.querySelector(".call-pill"), null, { timeout: 5000 });
   check("voice call: End call cleans up", (await voicePage.locator(".stage.phase-idle").count()) === 1);
+
+  // Typed follow-up with a special note: the note must show on the order card
+  await voicePage.locator(".ask-bar input").fill("Please send a Filter Coffee to my room, less sugar.");
+  await voicePage.locator(".ask-bar input").press("Enter");
+  await voicePage.waitForFunction(
+    () => document.querySelectorAll(".msg-user").length >= 2 && document.querySelectorAll(".action-chip").length >= 2 && !document.querySelector(".stage.phase-thinking"),
+    null,
+    { timeout: 30000 },
+  );
+  await voicePage.waitForTimeout(500);
+  const noteText = await voicePage.locator(".action-note").last().innerText().catch(() => "");
+  check("order card shows the kitchen note (less sugar)", /less sugar/i.test(noteText), noteText);
+  await voicePage.screenshot({ path: resolve(shots, "v2-guest-note.png"), fullPage: true });
   await voiceCtx.close();
 
   // Desk for temp hotel should now show the order (owner session)
@@ -272,6 +285,7 @@ try {
   await tempDesk.waitForSelector(".queue-list .queue-item", { timeout: 15000 });
   const qText = await tempDesk.locator(".queue-list").innerText();
   check("desk (temp hotel): voice order appears in live queue", /Room service/.test(qText) && /Riya Test/.test(qText) && /780/.test(qText), qText.slice(0, 200));
+  check("desk (temp hotel): kitchen note box shows the guest's note", /Kitchen note/i.test(qText) && /less sugar/i.test(qText), qText.slice(0, 300));
   await tempDesk.screenshot({ path: resolve(shots, "v2-desk-temp.png"), fullPage: true });
   await tempDeskCtx.close();
 

@@ -17,7 +17,9 @@ Atithi is now a real multi-tenant product, not just a single-hotel demo:
 - **Landing page** with product story, integration snippet and pricing (free pilot / ₹1,499 per room per month / groups).
 - **Ops dashboard** — live front desk with 4-second polling; status updates sync back to the guest's tablet.
 
-Verified on production: API suite **59/59**, off-menu guard **3/3**, browser UI suite **23/23** (including a real HTTPS fake-mic voice call → order → desk queue, zero console errors), read-only live checks all pass.
+Verified on production: API suite **61/61**, off-menu guard **3/3**, browser UI suite **25/25** (including a real HTTPS fake-mic voice call → order → desk queue, note handling on order card + kitchen queue, zero console errors), read-only live checks all pass.
+
+**Fixed from live tester feedback (Dec 28):** a visitor's Hinglish order ("two chai and a sandwich, less spicy") got everything right in ~3s, but flagged that the "less spicy" note was in the reply and not on the order card. Now guest notes appear on the order card as an amber "Note for the kitchen: …" pill, and the desk queue highlights a "Kitchen note" box.
 
 **Try it:** guest demo → https://atithi-voice-concierge.vercel.app/r/aranya/204?k=aranya-204-demo · hotel side → https://atithi-voice-concierge.vercel.app/login (click "Enter the demo front desk").
 

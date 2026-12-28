@@ -119,7 +119,7 @@ The Sarvam key lives only in server env (`SARVAM_API_KEY`) and never reaches the
 
 | Tool | Effect |
 | --- | --- |
-| `place_room_service_order` | Fuzzy-matches items to the **hotel's available menu**, prices from DB, computes ETA, inserts an order, charges the folio, fires `order.created` |
+| `place_room_service_order` | Fuzzy-matches items to the **hotel's available menu**, prices from DB, computes ETA, inserts an order, charges the folio, fires `order.created`. Guest notes ("less spicy", "less sugar") are stored on the order, shown on the guest's order card as **Note for the kitchen: …**, and highlighted as a **Kitchen note** box on the front-desk queue |
 | `get_bill` | Itemised folio + total + checked-out flag |
 | `express_checkout` | Requires `confirm=true` after explicit guest confirmation; settles folio, marks room checked out, inserts checkout + resolved ticket, fires `checkout.completed` |
 | `request_housekeeping` | Ticket with priority + ETA (5/15 min) |
@@ -130,6 +130,8 @@ The Sarvam key lives only in server env (`SARVAM_API_KEY`) and never reaches the
 | `escalate_to_human` | Front-desk callback ticket (used for anything outside hotel facts) |
 
 Off-menu requests never get invented or charged: Atithi apologises, names the unavailable item, offers a specific in-menu alternative with its price (locked by `npm run test:menu-guard`).
+
+![Special note shown on the order card](docs/order-note.jpg)
 
 ---
 
@@ -275,7 +277,7 @@ npm run test:ui          # Playwright: landing, demo guest portal, login/demo de
 npm run verify:live      # read-only checks against https://atithi-voice-concierge.vercel.app
 ```
 
-Latest results against **production**: `test:e2e` **59/59**, `test:menu-guard` **3/3**, `test:ui` **23/23** with 0 console errors, `verify:live` all passed.
+Latest results against **production**: `test:e2e` **61/61**, `test:menu-guard` **3/3**, `test:ui` **25/25** with 0 console errors, `verify:live` all passed.
 
 The 13.6 s clip at `public/demo.mp4` was recorded on the earlier single-screen layout (guest + front desk tabs on one page) with a real Chrome fake-mic voice line + real API responses; the exact same flow now runs between `/r/aranya/204` (guest) and `/desk` (staff).
 

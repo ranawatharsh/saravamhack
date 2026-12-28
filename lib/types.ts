@@ -138,6 +138,8 @@ export interface UiAction {
   id?: string;
   amount?: number;
   status?: string;
+  /** Guest special instructions (e.g. "less spicy") surfaced right on the action card. */
+  notes?: string;
 }
 
 export interface TurnMeta {

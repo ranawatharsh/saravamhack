@@ -644,6 +644,11 @@ function AssistantMessage({ msg, onReplay }: { msg: ChatMessage; onReplay: (m: C
                 <span className="action-copy">
                   <b>{action.label}</b>
                   {action.detail && <span>{action.detail}</span>}
+                  {action.notes && (
+                    <span className="action-note">
+                      <Icon name="alert" size={12} /> Note for the kitchen: {action.notes}
+                    </span>
+                  )}
                 </span>
               </div>
             ))}
