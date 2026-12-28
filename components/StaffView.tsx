@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Icon, type IconName } from "./Icons";
-import { ROOMS, getRoom } from "@/lib/hotel";
 import { formatINR, folioTotal } from "@/lib/state";
 import {
   ORDER_FLOW,
@@ -13,10 +12,11 @@ import {
   TICKET_TYPE_LABEL,
   timeAgo,
 } from "@/lib/format";
-import type { AppState, Order, OrderStatus, Ticket, TicketStatus, TicketType } from "@/lib/types";
+import type { AppState, DeskRoom, Order, OrderStatus, Ticket, TicketStatus, TicketType } from "@/lib/types";
 
 interface StaffViewProps {
   state: AppState;
+  rooms: DeskRoom[];
   onOrderStatus: (id: string, status: OrderStatus) => void;
   onTicketStatus: (id: string, status: TicketStatus) => void;
 }
@@ -68,7 +68,7 @@ function typeTone(type: TicketType): string {
   }
 }
 
-export default function StaffView({ state, onOrderStatus, onTicketStatus }: StaffViewProps) {
+export default function StaffView({ state, rooms, onOrderStatus, onTicketStatus }: StaffViewProps) {
   const [filter, setFilter] = useState<Filter>("all");
   const [, setTick] = useState(0);
 
@@ -84,7 +84,7 @@ export default function StaffView({ state, onOrderStatus, onTicketStatus }: Staf
   const openCount = activeOrders.length + openTickets.length;
   const revenue = state.orders.reduce((sum, o) => sum + o.total, 0);
   const checkedOutCount = state.checkouts.length;
-  const inHouseCount = Math.max(0, ROOMS.length - checkedOutCount);
+  const inHouseCount = rooms.filter((r) => r.status === "occupied").length;
 
   const queue: QueueEntry[] = [
     ...state.orders.map((o) => ({ kind: "order" as const, id: o.id, at: o.createdAt, order: o })),
@@ -162,7 +162,9 @@ export default function StaffView({ state, onOrderStatus, onTicketStatus }: Staf
           <div>
             <span className="kpi-label">Express checkouts</span>
             <b className="kpi-value">{checkedOutCount}</b>
-            <span className="kpi-sub">{inHouseCount} rooms still in-house</span>
+            <span className="kpi-sub">
+              {inHouseCount} room{inHouseCount === 1 ? "" : "s"} still in-house
+            </span>
           </div>
         </div>
       </div>
@@ -227,8 +229,9 @@ export default function StaffView({ state, onOrderStatus, onTicketStatus }: Staf
               </span>
             </div>
             <div className="folio-stack">
-              {ROOMS.map((room) => (
-                <FolioCard key={room.number} state={state} roomNumber={room.number} now={now} />
+              {rooms.length === 0 && <p className="empty-note">No rooms yet — add rooms from the admin panel to start taking requests.</p>}
+              {rooms.map((room) => (
+                <FolioCard key={room.number} state={state} room={room} now={now} />
               ))}
             </div>
           </section>
@@ -386,8 +389,8 @@ function TicketCard({ ticket, now, onStatus }: { ticket: Ticket; now: number; on
   );
 }
 
-function FolioCard({ state, roomNumber, now }: { state: AppState; roomNumber: string; now: number }) {
-  const room = getRoom(roomNumber);
+function FolioCard({ state, room, now }: { state: AppState; room: DeskRoom; now: number }) {
+  const roomNumber = room.number;
   const entries = state.folios[roomNumber] ?? [];
   const total = folioTotal(entries);
   const checkedOut = state.checkedOut.includes(roomNumber);
@@ -404,7 +407,7 @@ function FolioCard({ state, roomNumber, now }: { state: AppState; roomNumber: st
           </span>
         </div>
         <span className={`status-pill ${checkedOut ? "folio-out" : "folio-in"}`}>
-          {checkedOut ? "Checked out" : "In-house"}
+          {checkedOut ? "Checked out" : room.status === "vacant" ? "Vacant" : "In-house"}
         </span>
       </div>
 

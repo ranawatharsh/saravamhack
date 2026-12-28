@@ -1,7 +1,25 @@
 # Checkpoint 2 — "It's Alive!" submission
 
-**Deadline:** Today (Dec 26), 11:59 PM IST · **Submit at:** https://tally.so/r/q5Pq27
+**Deadline:** Dec 26, 11:59 PM IST · **Submit at:** https://tally.so/r/q5Pq27
 **Track to pick:** Stop Procrastinating (Resolution 05) — *"Build an agent that gets everyday tasks done for you."*
+
+---
+
+## v2 update (Dec 28) — from hackathon MVP to multi-tenant product
+
+Atithi is now a real multi-tenant product, not just a single-hotel demo:
+
+- **Accounts & auth** — hotel signup/login (scrypt + hashed session tokens in HttpOnly cookies), owner vs staff roles, one-click demo front desk.
+- **Hotel onboarding & admin** — guided setup, rooms + **printable QR code & private guest link per room**, check-in/check-out, menu editor (price/prep/veg/availability), hotel-facts editor, staff logins.
+- **Guest portal per room** — `/r/[hotel]/[room]?k=…` with call-mode voice (11 Indian languages), menu-driven suggestions, live state polling, no guest login/app.
+- **Postgres (Neon) backend** — every order, ticket, folio and checkout is persisted and scoped to the property; guarded idempotent schema + demo seed.
+- **PMS integration** — `x-api-key` REST API (`/api/v1/rooms`, `/rooms/checkin`, `/rooms/checkout`, `/state`) + outbound webhooks (`order.created`, `ticket.created`, `checkout.completed`, `room.checked_in`, `room.checked_out`).
+- **Landing page** with product story, integration snippet and pricing (free pilot / ₹1,499 per room per month / groups).
+- **Ops dashboard** — live front desk with 4-second polling; status updates sync back to the guest's tablet.
+
+Verified on production: API suite **59/59**, off-menu guard **3/3**, browser UI suite **23/23** (including a real HTTPS fake-mic voice call → order → desk queue, zero console errors), read-only live checks all pass.
+
+**Try it:** guest demo → https://atithi-voice-concierge.vercel.app/r/aranya/204?k=aranya-204-demo · hotel side → https://atithi-voice-concierge.vercel.app/login (click "Enter the demo front desk").
 
 ---
 
@@ -57,7 +75,7 @@ All four Sarvam APIs are called server-side from Next.js route handlers with the
 ## Before hitting submit
 
 1. Open `https://atithi-voice-concierge.vercel.app/demo` in an **incognito window** (no login should be asked; video should play with sound).
-2. Open `https://atithi-voice-concierge.vercel.app` in incognito, tap the mic once (or click a "Try saying" chip) to confirm the live key works.
+2. Open the guest demo (`/r/aranya/204?k=aranya-204-demo`) in incognito, tap the mic once (or click a "Try saying" chip) to confirm the live key works; then try "Enter the demo front desk" on `/login`.
 3. Submit at https://tally.so/r/q5Pq27 before **11:59 PM IST today (Dec 26)**.
 4. (Bonus leaderboard points) Share the clip on X/LinkedIn/Instagram tagging **@SarvamAI** and **@SarvamForDevs**, then add the post link in the "Add a social post" form on the hackathon page.
 

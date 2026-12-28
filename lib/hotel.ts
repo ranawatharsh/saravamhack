@@ -88,9 +88,9 @@ export function getMenuItem(id: string): MenuItem | undefined {
 }
 
 /** Compact menu reference used inside the agent's system prompt and tool descriptions. */
-export function menuPromptBlock(): string {
+export function menuPromptBlock(items: MenuItem[] = MENU): string {
   const byCat: Record<string, MenuItem[]> = {};
-  for (const item of MENU) {
+  for (const item of items) {
     (byCat[item.category] ??= []).push(item);
   }
   const titles: Record<string, string> = {

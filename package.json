@@ -1,8 +1,8 @@
 {
   "name": "atithi-voice-concierge",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Atithi — 24/7 multilingual AI voice concierge for hotels and resorts, built with Sarvam AI (Saaras v4, Sarvam-105B, Bulbul v4 Flash, Mayura).",
+  "description": "Atithi — multi-tenant 24/7 AI voice concierge for hotels and resorts, built with Sarvam AI (Saaras v4, Sarvam-105B, Bulbul v4 Flash, Mayura).",
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",
@@ -10,22 +10,22 @@
     "typecheck": "tsc --noEmit",
     "smoke": "node scripts/smoke.mjs",
     "demo:audio": "node scripts/make-guest-audio.mjs",
-    "demo:record": "node scripts/record-demo.mjs",
     "test:e2e": "node scripts/e2e.mjs",
-    "test:e2e:extended": "node scripts/e2e2.mjs",
-    "test:ui": "node scripts/ui-test.mjs",
-    "test:first-run": "node scripts/first-run-test.mjs",
-    "test:call": "node scripts/call-mode-test.mjs",
     "test:menu-guard": "node scripts/menu-guard-test.mjs",
+    "test:ui": "node scripts/ui-test.mjs",
     "verify:live": "node scripts/verify-live.mjs"
   },
   "dependencies": {
     "next": "16.5.3",
+    "pg": "^8.16.3",
+    "qrcode": "^1.5.4",
     "react": "19.2.0",
     "react-dom": "19.2.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "@types/pg": "^8.15.5",
+    "@types/qrcode": "^1.5.5",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "playwright-core": "^1.66.1",

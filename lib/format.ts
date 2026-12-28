@@ -57,6 +57,13 @@ export function clockTime(ts: number): string {
   }
 }
 
+export function formatStayDate(value: string | null | undefined): string {
+  if (!value) return "—";
+  const d = new Date(`${value.slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(d);
+}
+
 export function greetingForNow(): string {
   const h = new Date().getHours();
   if (h < 12) return "Good morning";

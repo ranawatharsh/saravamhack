@@ -179,3 +179,120 @@ export interface TurnResponse {
   error?: string;
   stage?: string;
 }
+
+// ---------------------------------------------------------------------------
+// Multi-tenant product entities (backed by Postgres)
+// ---------------------------------------------------------------------------
+
+export type UserRole = "owner" | "staff";
+
+export type MenuCategory = "beverages" | "snacks" | "mains" | "desserts";
+
+export interface Property {
+  id: string;
+  slug: string;
+  name: string;
+  location: string;
+  phone: string;
+  email: string;
+  wifiNetwork: string;
+  wifiPassword: string;
+  checkinTime: string;
+  checkoutTime: string;
+  /** Free-form hotel facts, one per line ("Breakfast: 7–10:30 AM at Saffron..."). */
+  facts: string;
+  apiKey: string;
+  webhookUrl: string;
+  onboarded: boolean;
+  createdAt: string;
+}
+
+export interface AuthUser {
+  id: string;
+  propertyId: string;
+  email: string;
+  name: string;
+  role: UserRole;
+}
+
+export interface AuthContext {
+  user: AuthUser;
+  property: Property;
+}
+
+export interface StaffMember {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  createdAt: string;
+}
+
+export type RoomStatus = "vacant" | "occupied" | "checked_out";
+
+export interface RoomRecord {
+  id: string;
+  number: string;
+  roomType: string;
+  guestName: string;
+  guests: number;
+  status: RoomStatus;
+  accessKey: string;
+  checkIn: string | null;
+  checkOut: string | null;
+  /** When the current guest checked in — guest-visible history starts here. */
+  stayStartedAt: string | null;
+}
+
+export interface MenuRecord {
+  id: string;
+  itemKey: string;
+  name: string;
+  price: number;
+  category: MenuCategory;
+  veg: boolean;
+  prepMins: number;
+  available: boolean;
+}
+
+/** Room / stay summary used by guest-facing components. */
+export interface GuestStay {
+  propertyName: string;
+  location: string;
+  phone: string;
+  email: string;
+  roomNumber: string;
+  roomType: string;
+  guestName: string;
+  guests: number;
+  checkIn: string;
+  checkOut: string;
+  checkoutTime: string;
+}
+
+/** Room summary used by the staff dashboard folio cards. */
+export interface DeskRoom {
+  number: string;
+  type: string;
+  guestName: string;
+  checkIn: string;
+  checkOut: string;
+  status: RoomStatus;
+}
+
+export interface DeskSnapshot {
+  property: { name: string; slug: string; location: string };
+  rooms: DeskRoom[];
+  user: { name: string; email: string; role: UserRole };
+  state: AppState;
+  /** Guest link for the first occupied room (handy for testing/demo). */
+  guestHref?: string | null;
+}
+
+export interface PublicRoomPayload {
+  ok: boolean;
+  state: AppState;
+  roomStatus: RoomStatus;
+  stay: GuestStay;
+  serverTime: string;
+}

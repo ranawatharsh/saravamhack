@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Icon, type IconName } from "./Icons";
-import { CURRENT_ROOM, HOTEL, getRoom } from "@/lib/hotel";
 import { formatINR } from "@/lib/state";
 import { languageLabel } from "@/lib/language";
 import {
@@ -14,10 +13,18 @@ import {
   shortModelName,
   timeAgo,
 } from "@/lib/format";
-import type { ActionKind, AppState, ChatMessage, Phase, TicketType } from "@/lib/types";
+import type { ActionKind, AppState, ChatMessage, GuestStay, Phase, TicketType } from "@/lib/types";
+
+export interface GuestPrompt {
+  icon: IconName;
+  label: string;
+  text: string;
+}
 
 interface GuestViewProps {
   state: AppState;
+  stay: GuestStay;
+  prompts: GuestPrompt[];
   messages: ChatMessage[];
   phase: Phase;
   level: number;
@@ -29,8 +36,8 @@ interface GuestViewProps {
   onDismissError: () => void;
   showOnboarding: boolean;
   onDismissOnboarding: () => void;
-  onOpenStaff: () => void;
-  onReset: () => void;
+  /** Optional (demo only): open the front-desk tab. Real guests don't see a staff view. */
+  onOpenStaff?: () => void;
   callActive: boolean;
   callSeconds: number;
   onEndCall: () => void;
@@ -41,15 +48,6 @@ function formatCallTime(totalSeconds: number): string {
   const m = Math.floor(s / 60);
   return `${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
-
-const PROMPTS: Array<{ icon: IconName; label: string; text: string }> = [
-  { icon: "utensils", label: "Room service", text: "Send a veg club sandwich and a masala chai to my room" },
-  { icon: "wifi", label: "WiFi & stay FAQs", text: "What's the WiFi password?" },
-  { icon: "globe", label: "हिंदी · housekeeping", text: "मेरे कमरे में दो एक्स्ट्रा तौलिए भेज दीजिए" },
-  { icon: "door", label: "Express checkout", text: "I'd like to check out, please" },
-  { icon: "wrench", label: "Report a problem", text: "The AC isn't cooling properly" },
-  { icon: "car", label: "Airport transfer", text: "Book a taxi to Mopa airport at 7:30 AM tomorrow" },
-];
 
 function actionIcon(kind: ActionKind): IconName {
   switch (kind) {
@@ -93,6 +91,8 @@ function ticketIcon(type: TicketType): IconName {
 
 export default function GuestView({
   state,
+  stay,
+  prompts,
   messages,
   phase,
   level,
@@ -105,7 +105,6 @@ export default function GuestView({
   showOnboarding,
   onDismissOnboarding,
   onOpenStaff,
-  onReset,
   callActive,
   callSeconds,
   onEndCall,
@@ -119,10 +118,10 @@ export default function GuestView({
     el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [messages.length, phase]);
 
-  const room = getRoom(CURRENT_ROOM);
   const busy = phase === "thinking";
-  const checkedOut = state.checkedOut.includes(CURRENT_ROOM);
+  const checkedOut = state.checkedOut.includes(stay.roomNumber);
   const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant");
+  const guestFirst = stay.guestName.trim().split(/\s+/)[0] || "there";
 
   const stageTitle =
     phase === "listening"
@@ -157,8 +156,8 @@ export default function GuestView({
             ? "Resume listening"
             : "Start a call with Atithi";
 
-  const roomOrders = state.orders.filter((o) => o.room === CURRENT_ROOM);
-  const roomTickets = state.tickets.filter((t) => t.room === CURRENT_ROOM);
+  const roomOrders = state.orders.filter((o) => o.room === stay.roomNumber);
+  const roomTickets = state.tickets.filter((t) => t.room === stay.roomNumber);
   const activity = [
     ...roomOrders.map((o) => ({
       id: o.id,
@@ -196,13 +195,13 @@ export default function GuestView({
         <div>
           <div className="eyebrow">
             <span className="eyebrow-line" aria-hidden="true" />
-            Guest experience · Room {room.number}
+            Guest experience · Room {stay.roomNumber}
           </div>
           <h1 className="page-title">
             Your stay, <em>one voice away.</em>
           </h1>
           <p className="page-sub">
-            Meet Atithi — the 24/7 voice concierge for {HOTEL.name}. Speak in your language and it gets done:
+            Meet Atithi — the 24/7 voice concierge for {stay.propertyName}. Speak in your language and it gets done:
             food at your door, towels in minutes, bills settled before you reach the lobby.
           </p>
         </div>
@@ -236,10 +235,16 @@ export default function GuestView({
             <li>
               <span>3</span>
               <p>
-                <button type="button" className="onboard-link" onClick={onOpenStaff}>
-                  Open the Front Desk
-                </button>{" "}
-                tab to watch it land live.
+                {onOpenStaff ? (
+                  <>
+                    <button type="button" className="onboard-link" onClick={onOpenStaff}>
+                      Open the Front Desk
+                    </button>{" "}
+                    tab to watch it land live.
+                  </>
+                ) : (
+                  <>Your request reaches the front desk instantly — no app to open.</>
+                )}
               </p>
             </li>
           </ol>
@@ -259,7 +264,7 @@ export default function GuestView({
               <div className="stage-top-left">
                 <span className="stage-pill">
                   <i aria-hidden="true" />
-                  Room {room.number} · {room.guestName}
+                  Room {stay.roomNumber} · {stay.guestName}
                 </span>
                 {callActive && (
                   <span className="call-pill" role="status" aria-live="polite">
@@ -360,12 +365,9 @@ export default function GuestView({
                 <Icon name="check" size={14} />
               </span>
               <div className="checkout-copy">
-                <b>Room 204 has completed express checkout.</b>
-                <span>New orders will be politely declined now. Start over to explore the concierge again.</span>
+                <b>Room {stay.roomNumber} has completed express checkout.</b>
+                <span>Your bill is settled and the front desk has been notified. You can leave the key cards in the room.</span>
               </div>
-              <button type="button" className="checkout-reset" onClick={onReset}>
-                <Icon name="rotate" size={14} /> Start over
-              </button>
             </div>
           )}
 
@@ -394,11 +396,11 @@ export default function GuestView({
                   <div className="msg-body">
                     <div className="msg-meta">
                       <b>Atithi</b>
-                      <span>Room {room.number}</span>
+                      <span>Room {stay.roomNumber}</span>
                     </div>
-                    <div className="msg-bubble">
-                      {greetingForNow()}, {room.guestName.split(" ")[0]}. I&apos;m Atithi, your concierge at {HOTEL.shortName}. Tap
-                      the mic and tell me what you need — room service, housekeeping, checkout, or anything about your stay.
+                    <div className="msg-bubble" suppressHydrationWarning>
+                      {greetingForNow()}, {guestFirst}. I&apos;m Atithi, your concierge at {stay.propertyName}. Tap the mic to
+                      start a call and tell me what you need — room service, housekeeping, checkout, or anything about your stay.
                     </div>
                   </div>
                 </div>
@@ -452,7 +454,7 @@ export default function GuestView({
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={
                   checkedOut
-                    ? "Room 204 has checked out — ask a question or tap Start over"
+                    ? "You're all checked out — ask a question or leave anytime"
                     : "Or type your request — e.g. “Send a masala chai to my room”"
                 }
                 aria-label="Type a request"
@@ -501,12 +503,12 @@ export default function GuestView({
               </svg>
               <div className="stay-hero-content">
                 <div className="stay-hero-top">
-                  <span className="hero-tag">Beachfront · Goa</span>
-                  <span className="hero-rating">★ 4.9</span>
+                  <span className="hero-tag">{stay.location || "Your stay"}</span>
+                  <span className="hero-rating">24/7 · AI</span>
                 </div>
                 <div>
-                  <div className="hero-name">{HOTEL.name}</div>
-                  <div className="hero-sub">Candolim · 2 min walk to the beach</div>
+                  <div className="hero-name">{stay.propertyName}</div>
+                  <div className="hero-sub">{stay.location ? `${stay.location} · AI voice concierge` : "AI voice concierge"}</div>
                 </div>
               </div>
             </div>
@@ -514,35 +516,38 @@ export default function GuestView({
             <div className="stay-body">
               <div className="guest-row">
                 <div className="avatar" aria-hidden="true">
-                  {initials(room.guestName)}
+                  {initials(stay.guestName)}
                 </div>
                 <div className="guest-copy">
-                  <div className="guest-name">{room.guestName}</div>
+                  <div className="guest-name">{stay.guestName}</div>
                   <div className="guest-meta">
-                    {room.type} · Room {room.number}
+                    {stay.roomType} · Room {stay.roomNumber}
                   </div>
                 </div>
-                <span className="room-chip">Room {room.number}</span>
+                <span className="room-chip">Room {stay.roomNumber}</span>
               </div>
 
               <div className="stay-stats">
                 <div>
                   <span>Check-in</span>
-                  <b>{room.checkIn}</b>
+                  <b>{stay.checkIn}</b>
                 </div>
                 <div>
                   <span>Check-out</span>
-                  <b>{room.checkOut}</b>
+                  <b>{stay.checkOut}</b>
                 </div>
                 <div>
                   <span>Guests</span>
-                  <b>{room.guests} adults</b>
+                  <b>
+                    {stay.guests} adult{stay.guests === 1 ? "" : "s"}
+                  </b>
                 </div>
               </div>
 
               <div className="stay-note">
                 <Icon name="sparkles" size={14} />
-                Breakfast included · Checkout at {HOTEL.checkOut}
+                Checkout at {stay.checkoutTime}
+                {stay.phone ? ` · Front desk ${stay.phone}` : ""}
               </div>
             </div>
           </section>
@@ -551,9 +556,9 @@ export default function GuestView({
             <div className="card-eyebrow">Try saying</div>
             <h2 className="card-title">Tap a line or ask in your own words</h2>
             <div className="prompt-list">
-              {PROMPTS.map((p) => (
+              {prompts.map((p) => (
                 <button
-                  key={p.label}
+                  key={`${p.label}-${p.text}`}
                   type="button"
                   className="prompt-item"
                   onClick={() => onSendText(p.text)}
@@ -593,7 +598,7 @@ export default function GuestView({
                     </span>
                     <span className="activity-copy">
                       <b>{a.title}</b>
-                      <span>
+                      <span suppressHydrationWarning>
                         {a.status} · {timeAgo(a.at)}
                       </span>
                     </span>

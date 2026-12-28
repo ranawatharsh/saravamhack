@@ -1,250 +1,298 @@
-# Atithi — 24/7 AI Voice Concierge for Hotels & Resorts
+# Atithi — Multi-tenant AI Voice Concierge for Hotels & Resorts
 
-**Guests talk. Atithi gets it done.** A multilingual voice concierge that lives on the in-room tablet (or any browser), takes room-service orders, dispatches housekeeping and engineering, settles bills with express checkout, books taxis and wake-up calls, answers stay FAQs — and shows the front desk everything in real time.
+**Guests talk. Atithi gets it done.** A hotel-grade voice concierge platform: guests tap a room's QR code and speak in their own language; Atithi places room-service orders, charges the folio, dispatches housekeeping and engineering, settles bills with confirmed express checkout, answers stay FAQs from the hotel's own facts, and streams every request to a live front-desk dashboard.
 
-Built for the **Sarvam Year-End Hackathon** · Track: **Stop Procrastinating** (an agent that gets everyday tasks done for you) · Powered by **Saaras v4 · Sarvam-105B · Bulbul v4 Flash · Mayura**.
+Hotels sign up, get an admin panel (rooms + printable QR codes, menu editor, hotel facts, staff logins, API keys), and connect their PMS through a REST check-in/out API and webhooks.
 
-<p>
-  <a href="https://atithi-voice-concierge.vercel.app"><strong>Live app</strong></a> &nbsp;·&nbsp;
-  <a href="https://atithi-voice-concierge.vercel.app/demo"><strong>15-second demo video</strong></a> &nbsp;·&nbsp;
-  <a href="https://github.com/ranawatharsh/saravamhack"><strong>GitHub repo</strong></a>
-</p>
+Built for the **Sarvam Year-End Hackathon** · Track: **Stop Procrastinating** · Powered by **Saaras v4 · Sarvam-105B · Bulbul v4 Flash · Mayura**.
 
-![Atithi demo — guest speaks, order lands on the front-desk dashboard](docs/demo-poster.jpg)
+**Live:** https://atithi-voice-concierge.vercel.app
+**Guest demo (Room 204):** https://atithi-voice-concierge.vercel.app/r/aranya/204?k=aranya-204-demo
+**Hotel login / demo front desk:** https://atithi-voice-concierge.vercel.app/login
+**13s demo clip:** https://atithi-voice-concierge.vercel.app/demo
+**Repo:** https://github.com/ranawatharsh/saravamhack
 
----
-
-## The problem
-
-A hotel's front desk is the guest's remote control — but it is a phone line, a human memory and a paper pad. Guests call for a sandwich, extra towels, an AC that won't cool, the WiFi password or their bill. Staff juggle calls while checking people in, orders get misheard, requests get lost between shifts, and guests who don't speak the local language struggle to be understood.
-
-**Atithi** turns the front desk into a tool that never sleeps: guests simply **speak in their own language**, and the concierge takes the action end-to-end and files it for the team.
-
-## What it does
-
-| Guest says | What Atithi does |
-| --- | --- |
-| “Bring me a veg club sandwich and two masala chais, less sugar” | Matches the menu, places the order, charges the folio, speaks the total (₹780) and ETA (25 min); a kitchen ticket lands on the dashboard |
-| “मेरे कमरे में दो एक्स्ट्रा तौलिए भेज दीजिए” | Understands Hindi, replies in Hindi with a natural voice, opens a housekeeping ticket with ETA |
-| “The AC isn't cooling properly” | Apologises, raises an urgent maintenance ticket and tells the guest when engineering will arrive |
-| “What's my total? I want to check out” | Reads the itemised bill, asks for explicit confirmation, then completes express checkout, marks the room checked out and emails the folio |
-| “Can I get a late checkout till 1:30 PM?” | Auto-approves up to the free 2 PM window; beyond 2 PM it explains the ₹1,000 + taxes fee and creates a front-desk approval request |
-| “Book a taxi to Mopa airport at 7:30 AM tomorrow” | Creates a concierge transfer request with an estimated fare and travel time |
-| “What's the WiFi password? / breakfast timings? / pool hours?” | Answers from grounded hotel facts — and escalates to a human instead of guessing when the answer isn't covered |
-| “I have a stomach ache, can a doctor come?” | Raises an **urgent** front-desk escalation and promises a callback in ~2 minutes |
-
-...and the **Front Desk dashboard** shows every order, ticket and folio as it happens, with status controls (`Placed → Preparing → On the way → Delivered`, `Open → In progress → Resolved`) that sync back to the guest's tablet in real time (even across browser tabs).
-
-### Screenshots
-
-| Guest concierge | Voice turn in progress |
-| --- | --- |
-| ![Guest view](docs/screenshot-guest.jpg) | ![Speaking state](docs/screenshot-listening.jpg) |
-
-| Order confirmed by voice | Front-desk dashboard |
-| --- | --- |
-| ![Voice reply with order card](docs/screenshot-voice-reply.jpg) | ![Front desk dashboard](docs/screenshot-dashboard.jpg) |
-
-<p align="center"><img src="docs/screenshot-mobile.jpg" alt="Mobile view" width="300" /></p>
-
-<p align="center"><img src="docs/screenshot-onboarding.jpg" alt="First-visit onboarding strip with three steps" width="820" /></p>
-
-<p align="center"><img src="docs/screenshot-call.jpg" alt="Call mode: On call timer, End call button, and listening state" width="820" /></p>
-
-First-time visitors get a dismissible three-step "First time here?" strip; **one tap starts a call** with an `On call · 00:12` timer and an **End call** button; after express checkout a **Start over** banner appears instead of a dead-end. The usability test plan and first-run fixes are in [`TESTING.md`](TESTING.md).
-
-There is also a [`/demo`](https://atithi-voice-concierge.vercel.app/demo) page in the app that plays the 15-second clip (`public/demo.mp4`, 1080p with sound and captions).
+![Atithi landing page](docs/landing.jpg)
 
 ---
 
-## Sarvam AI products used
+## What's in the product (v2 — multi-tenant)
 
-Every product is called **server-side only**, with the `api-subscription-key` header. The key lives in `SARVAM_API_KEY` and never reaches the browser.
+| Surface | What it does |
+| --- | --- |
+| **Landing** `/` | Product site: problem, features, how it works, integration snippet, pricing, CTAs to the live guest demo and hotel signup |
+| **Guest portal** `/r/[hotel]/[room]?k=…` | The room's private concierge page (opened by QR). Voice call mode with 11 Indian languages, chat, stay card, order/request/checkout actions. No app, no guest login |
+| **Signup / Login** `/signup`, `/login` | Owners create a hotel account (pre-loaded starter menu + policy template). Staff and owners log in with email + password; one-click demo front desk |
+| **Onboarding** `/onboarding` | Guided setup: hotel profile & facts → add rooms → review menu → add staff → go live |
+| **Admin** `/admin/*` | Overview, **Rooms & QR** (add/bulk-add rooms, check guests in/out, rotate keys, copy links, printable QR codes), **Menu** editor (price, prep time, veg, availability), **Hotel info & facts** editor, **Staff** accounts, **Integrations** (API key, webhook URL, API docs) |
+| **Front desk** `/desk` | Authenticated live queue (polled every 4 s): orders, housekeeping, maintenance, late checkout, wake-ups, taxis, escalations, checkouts; status controls that sync back to the guest's tablet; folios & checkout status |
+| **PMS API** `/api/v1/*` | `x-api-key` authenticated: list rooms (with guest links), check-in, checkout, full state snapshot |
+| **Webhooks** | Outbound JSON POSTs on `order.created`, `ticket.created`, `checkout.completed`, `room.checked_in`, `room.checked_out` |
 
-| Sarvam product | Model ID | Endpoint | What it does in Atithi |
-| --- | --- | --- | --- |
-| **Saaras v4** (speech to text) | `saaras:v4` | `POST /speech-to-text` | Transcribes the guest's mic recording in `transcribe` mode and auto-detects the language (11+ Indian languages and English; code-mixed speech works) |
-| **Sarvam-105B conversations** (agent) | `sarvam-105b-conversations` | `POST /v2/chat/completions` | The concierge brain: grounded system prompt + OpenAI-compatible `tools` for function calling, multi-step tool loop, replies in the guest's language and script. Falls back to `sarvam-105b` (with reasoning disabled) if the conversational variant rejects tools |
-| **Bulbul v4 Flash** (text to speech) | `bulbul:v4-flash` | `POST /text-to-speech` | Speaks each reply as MP3 audio (`simran_en_customer` persona, pace 1.1). TTS language is picked from the script of the reply, so Hindi replies get a Hindi voice and Roman Hinglish gets the English–Hindi persona; speaker falls back automatically if one is rejected |
-| **Mayura** (translation) | `mayura:v1` | `POST /translate` | Translates Indic-script guest notes/requests into English for the kitchen and front-desk staff, surfaced as a “Translated by Mayura” callout on the ticket |
+### Demo credentials
 
-All four are used on live turns and the wiring is exercised by the repo's smoke / e2e / UI tests.
+| Role | Email | Password |
+| --- | --- | --- |
+| Owner (admin + front desk) | `owner@aranya.demo` | `atithi-demo` |
+| Staff (front desk only) | `desk@aranya.demo` | `atithi-desk` |
 
-## How it works
+Or just hit **"Enter the demo front desk"** on `/login`. The seeded demo hotel is **Aranya Beach Resort, Candolim, Goa** with Rooms 204 / 112 / 210, a 21-dish menu and seeded folios, orders and requests.
+
+### Screenshots (taken from the live deployment)
+
+| Guest portal (Room 204) | Voice reply + order card |
+| --- | --- |
+| ![Guest portal](docs/guest-portal.jpg) | ![Voice order](docs/call-mode.jpg) |
+
+| Front desk live queue | Rooms & QR codes (admin) |
+| --- | --- |
+| ![Front desk](docs/desk.jpg) | ![Rooms and QR](docs/admin-rooms.jpg) |
+
+| Admin overview | Integrations (PMS API + webhooks) |
+| --- | --- |
+| ![Admin overview](docs/admin-overview.jpg) | ![Integrations](docs/admin-integrations.jpg) |
+
+| First-visit onboarding strip | Hotel setup flow |
+| --- | --- |
+| ![Guest first visit](docs/guest-reply.jpg) | ![Onboarding](docs/onboarding.jpg) |
+
+<p align="center"><img src="docs/mobile-guest.jpg" alt="Guest portal on mobile" width="300" /></p>
+
+---
+
+## Architecture
 
 ```mermaid
 flowchart LR
-  G["Guest tablet (browser)<br/>mic · playback · localStorage state"] -->|"audio blob + history + state snapshot"| API["POST /api/turn"]
-  API --> STT["Saaras v4<br/>speech to text"]
-  STT --> AGENT["Sarvam-105B<br/>tool-calling agent loop"]
-  AGENT -->|"tool_calls"| TOOLS["Concierge tools<br/>orders · bills · tickets · taxi"]
-  TOOLS --> STATE["Folios · orders · tickets<br/>checkouts · wake-ups"]
-  TOOLS -.->|"Indic-script notes"| MAYURA["Mayura<br/>translate → English"]
-  AGENT --> TTS["Bulbul v4 Flash<br/>text to speech"]
-  TTS -->|"reply + action cards + mp3 + new state"| G
-  STATE --> DASH["Front-desk dashboard<br/>live queue · status controls · folios"]
+  subgraph Guest["Guest device (QR link)"]
+    MIC["Tap once → call mode<br/>mic · playback"]
+  end
+  subgraph Hotel["Hotel team"]
+    ADMIN["Admin panel<br/>rooms · QR · menu · facts · staff"]
+    DESK["Front desk dashboard<br/>live queue + statuses"]
+    PMS["Hotel PMS / booking system"]
+  end
+  subgraph App["Next.js app on Vercel"]
+    PUB["POST /api/public/turn"]
+    STT["Saaras v4 — speech to text"]
+    AGENT["Sarvam-105B — tool-calling agent"]
+    TOOLS["DB-backed tools<br/>9 actions scoped to property + room"]
+    TTS["Bulbul v4 Flash — text to speech"]
+    MAYURA["Mayura — translate to English"]
+    API1["/api/v1/* (x-api-key)"]
+    HOOK["Outbound webhooks"]
+  end
+  DB[("Neon Postgres<br/>multi-tenant schema")]
+
+  MIC -->|"audio/text + room key"| PUB --> STT --> AGENT
+  AGENT -->|"tool calls"| TOOLS --> DB
+  TOOLS -.->|"Indic notes"| MAYURA
+  AGENT --> TTS -->|"reply + audio + actions + fresh state"| MIC
+  ADMIN --> DB
+  DESK <-->|"poll / status updates"| DB
+  PMS --> API1 --> DB
+  TOOLS --> HOOK --> PMS
+  MIC -.->|"polls room state every 5s"| DB
 ```
 
-**One turn, end to end**
+**One guest turn**
 
-1. The guest taps the orb once to **start a call** and speaks. The browser records with `MediaRecorder`, watches the mic level with a Web Audio analyser and **auto-stops after ~1.3s of silence** (or 12s max, or a second tap).
-2. `POST /api/turn` sends the audio to **Saaras v4**. The transcript + detected language come back in ~0.3–0.6s.
-3. The server builds a fresh system prompt (current resort time, guest, room, live folio total, hotel facts, full menu with ids, latest language/script hint) and calls **Sarvam-105B** with the conversation history and nine tool definitions.
-4. The agent loop executes tool calls, appends `role: "tool"` results, and repeats (max 5 steps) until the model returns a short spoken reply. Every tool mutates the guest's operational state and returns a structured `action` that becomes an on-screen card.
-5. **Bulbul v4 Flash** turns the reply into an MP3. The API returns `{ transcript, reply, audio, actions, state, meta }`; the browser appends the messages, plays the voice, shows action chips and updates the state everywhere (guest view, side panel, dashboard).
-6. If the guest wrote or said something in an Indic script (e.g. a Hindi special request), **Mayura** translates it to English and it appears on the staff ticket as “Translated by Mayura”.
-7. **The call continues.** About 0.4s after Bulbul finishes speaking, the mic reopens by itself for the guest's next request — no second tap. If the guest stays quiet, the mic closes after ~7s and the call waits quietly (“Still on the call”) until they tap the orb again or tap **End call** (which stops mic + playback and discards any in-flight turn). Switching to the Front Desk tab keeps the call open but pauses listening.
+1. Guest taps the orb once → **call mode** starts. The browser records with `MediaRecorder`, watches the mic with a Web Audio analyser, auto-stops after ~1.3 s of silence, then sends `{slug, room, key, audio|text, history}` to `POST /api/public/turn` (or attaches after a previous turn).
+2. Server verifies the room's private `k` key, transcribes audio with **Saaras v4** (auto language detection) and loads the hotel's facts + available menu from Postgres.
+3. **Sarvam-105B conversations** gets a per-hotel system prompt (hotel profile, facts, menu, live folio total, guest & room) and the 9 tool definitions. The server executes tool calls against Postgres — every write is scoped to the property and room, prices come from the hotel's menu, and checkout requires explicit confirmation.
+4. **Bulbul v4 Flash** speaks the reply (MP3, script-based language). **Mayura** translates Indic-script notes for staff on the ticket.
+5. The API returns `{ transcript, reply, audio, actions, state, stay, meta }`; the browser plays the voice, shows action cards and updates the room snapshot. About 0.4 s after the reply the mic reopens automatically for the next request until the guest taps **End call**.
+6. The front-desk dashboard (polling every 4 s) shows the new order/ticket with status controls. The guest portal polls its room snapshot every 5 s, so staff status changes and checkouts sync back live.
 
-**Tools available to the agent**
+### Sarvam AI products used (all server-side, `api-subscription-key` header)
+
+| Product | Model ID | Endpoint | Role in Atithi |
+| --- | --- | --- | --- |
+| **Saaras v4** | `saaras:v4` | `POST /speech-to-text` | Transcribes guest voice; auto-detects language |
+| **Sarvam-105B conversations** | `sarvam-105b-conversations` (fallback `sarvam-105b`) | `POST /v2/chat/completions` | Concierge brain: grounded prompt + tool calling loop |
+| **Bulbul v4 Flash** | `bulbul:v4-flash` | `POST /text-to-speech` | Speaks replies in the guest's language/script (`simran_en_customer`, pace 1.1, MP3) |
+| **Mayura** | `mayura:v1` | `POST /translate` | English translations of Indic-script guest notes for staff |
+
+The Sarvam key lives only in server env (`SARVAM_API_KEY`) and never reaches the browser.
+
+### Concierge tools (DB-backed, tenant-scoped)
 
 | Tool | Effect |
 | --- | --- |
-| `place_room_service_order` | Validates menu ids (with a forgiving fuzzy matcher), prices the order, adds an ETA, charges the folio, creates a kitchen order |
-| `get_bill` | Returns every folio line and the total; flags an already-settled room |
-| `express_checkout` | Requires `confirm=true`; refuses to run before explicit guest confirmation; settles the folio, records the checkout, creates a resolved ticket |
-| `request_housekeeping` | Ticket with ETA (15 min normal / 5 min urgent) |
-| `report_maintenance` | Ticket with ETA (30 min normal / 10 min urgent) |
-| `request_late_checkout` | Auto-approves ≤ 2 PM free; beyond that creates a front-desk approval ticket with the ₹1,000 + taxes fee |
-| `book_wakeup_call` | Adds a wake-up entry + ticket |
-| `book_taxi` | Concierge transfer ticket with estimated fare/travel time (Mopa GOX, Dabolim GOI or local) |
-| `escalate_to_human` | Front-desk callback ticket; used for anything outside hotel facts (spa bookings, doctor, unknown policies) |
+| `place_room_service_order` | Fuzzy-matches items to the **hotel's available menu**, prices from DB, computes ETA, inserts an order, charges the folio, fires `order.created` |
+| `get_bill` | Itemised folio + total + checked-out flag |
+| `express_checkout` | Requires `confirm=true` after explicit guest confirmation; settles folio, marks room checked out, inserts checkout + resolved ticket, fires `checkout.completed` |
+| `request_housekeeping` | Ticket with priority + ETA (5/15 min) |
+| `report_maintenance` | Ticket with priority + ETA (10/30 min) |
+| `request_late_checkout` | Auto-approves ≤ 2 PM; later → front-desk approval ticket with ₹1,000 + taxes notice |
+| `book_wakeup_call` | Wake-up row + ticket |
+| `book_taxi` | Concierge transfer ticket with fare/time estimate |
+| `escalate_to_human` | Front-desk callback ticket (used for anything outside hotel facts) |
 
-### Design decisions worth knowing
+Off-menu requests never get invented or charged: Atithi apologises, names the unavailable item, offers a specific in-menu alternative with its price (locked by `npm run test:menu-guard`).
 
-- **Call mode, text-compatible.** One tap on the orb starts a call: Atithi listens, thinks, speaks, then **reopens the mic by itself** for the next request while the stage shows an `On call · 00:12` timer and an **End call** button. Tapping the orb while Atithi speaks interrupts it (barge-in); going quiet for ~7s closes the mic but keeps the call open ("Still on the call") instead of throwing an error; End call stops mic + playback, discards any in-flight turn and resets the stage. Every suggestion chip and the text box run the exact same `/api/turn` pipeline, so the app is fully usable without a microphone.
-- **Stateless server, no database.** The operational state (folios, orders, tickets, checkouts, wake-ups) is a small JSON snapshot stored in `localStorage` and passed with every turn, validated on the server (`normalizeState`). It works on serverless hosting with zero setup, syncs across tabs via `storage` events, and the **Reset** button restores the seeded demo data.
-- **Grounded, not hallucinated.** The system prompt contains the hotel's real facts and menu with prices; the model is told never to invent dishes/policies and to call `escalate_to_human` when unsure. The bill/checkout flow is enforced in the tool layer too (`confirm=true` requirement), not only in the prompt.
-- **Fast.** Typical text turn: **1.1–2.1s** total (Sarvam-105B conversations answers in ~150–400ms). Voice turn: ~2.1s including STT + TTS. Replies are capped at 20 words so spoken answers stay crisp.
-- **Resilient.** Per-request timeouts, friendly error banners (bad key / no credits / rate limit / mic blocked), speaker fallback for TTS, model fallback for chat, TTS failure still returns the text reply, mic-permission guidance. The UI shows a small latency chip with a tooltip breaking down STT / LLM / TTS milliseconds.
-- **Demo-safe.** Seeded with a realistic in-house guest (Aarav Sharma, Room 204), other rooms' orders/tickets, and folios so the dashboard looks alive on first open.
-- **First-run friendly (for people who have never seen it).** A dismissible three-step "First time here?" strip appears only on the first visit and links straight to the Front Desk. After express checkout, a "Start over" banner explains why new orders are declined and resets in one tap. Mic errors mention the WhatsApp/Instagram in-app browser fix (open in browser, or type instead), and a footer link opens a pre-filled feedback email. See [`TESTING.md`](TESTING.md).
+---
 
-## 15-second demo — how the clip was recorded
+## Multi-tenancy, auth & data
 
-The clip at `public/demo.mp4` (13.6s, 1920×1080, H.264 + AAC) is not a mock-up; it is a real run of the app:
+- **Postgres schema** (auto-created + demo hotel seeded on first request): `properties`, `users`, `sessions`, `rooms`, `menu_items`, `folio_entries`, `orders`, `tickets`, `wakeups`, `checkouts`.
+- **Isolation:** every admin/desk/PMS query is filtered by the authenticated user's `property_id` (or the API key's property). Guest endpoints require the room's private `k` key and only return that room's current stay.
+- **Auth:** passwords hashed with `scrypt` + per-user salt; sessions are random 32-byte tokens stored **hashed (SHA-256)** in Postgres; browser holds only an `HttpOnly`, `SameSite=Lax`, `Secure` (in production) cookie valid 30 days. Roles: `owner` (admin + desk) and `staff` (desk only; admin APIs return 403).
+- **Room links:** each room has an unguessable `access_key` (`k_…`) in its URL/QR. Rotating the key invalidates old QR codes. Check-in starts a fresh folio; guest-visible history begins at check-in time.
+- **Idempotent bootstrap:** schema + seed are guarded by Postgres advisory locks, so concurrent serverless cold starts don't race.
+- **Webhooks:** fire-and-forget with a 4 s timeout; single URL per property; no retries yet.
 
-1. `scripts/record-demo.mjs` launches Chrome headless via Playwright with **Chrome's fake microphone device playing a guest voice line generated with Sarvam Bulbul** (`scripts/make-guest-audio.mjs`).
-2. The script clicks the real orb with a visible cursor overlay. The page records the fake mic, auto-stops on silence, calls `/api/turn` (Saaras → 105B → Bulbul), plays the real reply and updates the dashboard. The script clicks **Front Desk** and marks the new order **Preparing**.
-3. The two voice tracks (guest WAV + the reply MP3 captured from the API response) are placed on the timeline at the exact moments the UI enters `Listening…` / `Speaking…`; captions are burned in with ffmpeg/libass. No audio is studio-dubbed.
+### PMS integration API (`/api/v1/*`, header `x-api-key: <property api key>`)
 
-Re-record it any time with `npm run demo:audio && npm run demo:record` (see [Scripts](#scripts--testing)).
+```bash
+# Who is in which room (guest links, status, folio totals)
+curl https://atithi-voice-concierge.vercel.app/api/v1/rooms \
+  -H "x-api-key: ak_your_hotel_key"
+
+# Check a guest in from your PMS (creates the room if new, fresh folio, returns guest link)
+curl -X POST https://atithi-voice-concierge.vercel.app/api/v1/rooms/checkin \
+  -H "Content-Type: application/json" -H "x-api-key: ak_your_hotel_key" \
+  -d '{"room":"204","guestName":"Aarav Sharma","guests":2,"roomType":"Deluxe Garden View"}'
+
+# Check out from your PMS (settles folio total, stops new orders)
+curl -X POST https://atithi-voice-concierge.vercel.app/api/v1/rooms/checkout \
+  -H "Content-Type: application/json" -H "x-api-key: ak_your_hotel_key" \
+  -d '{"room":"204"}'
+
+# Full snapshot: rooms, orders, requests, wake-ups, checkouts, folios
+curl https://atithi-voice-concierge.vercel.app/api/v1/state -H "x-api-key: ak_your_hotel_key"
+```
+
+Webhooks POST `{ event, property: { slug, name }, data, at }` to the hotel's configured URL. Events: `order.created` (`data.order`), `ticket.created` (`data.ticket`), `checkout.completed`, `room.checked_in`, `room.checked_out`.
+
+### App API routes
+
+| Route | Auth | Purpose |
+| --- | --- | --- |
+| `POST /api/public/turn` | room key | Guest voice/text turn: STT → agent → tools → TTS |
+| `GET /api/public/room` | room key | Guest polling: stay + room-scoped state snapshot |
+| `POST /api/auth/signup` · `login` · `demo` · `logout` | — / cookie | Tenant + session management |
+| `GET /api/desk/state` · `PATCH /api/desk/orders/[code]` · `PATCH /api/desk/tickets/[code]` | session | Live queue + status updates |
+| `GET/PATCH /api/admin/property` · `GET/POST /api/admin/rooms` · `POST /api/admin/rooms/bulk` · `PATCH/DELETE /api/admin/rooms/[id]` | owner | Hotel profile & rooms (check-in/out/rotate-key actions) |
+| `GET/POST /api/admin/menu` · `PATCH/DELETE /api/admin/menu/[id]` | owner | Menu editing |
+| `GET/POST /api/admin/staff` · `DELETE /api/admin/staff/[id]` | owner | Staff accounts |
+| `GET/POST /api/admin/integrations` | owner | API key rotation, webhook URL |
+| `GET /api/qr?text=…` | public | Branded SVG QR codes for room signage |
+| `GET /api/health` | public | Key + database status |
 
 ---
 
 ## Run it locally
 
-**Prerequisites:** Node.js 20+ (tested on 22), npm, and a Sarvam API key from [indus.sarvam.ai/key-management](https://indus.sarvam.ai/key-management).
+**Prerequisites:** Node.js 20+ (tested on 22), a **Postgres database** (Neon free tier works — the repo's Vercel project uses Neon), and a **Sarvam API key** from [indus.sarvam.ai/key-management](https://indus.sarvam.ai/key-management).
 
 ```bash
 git clone https://github.com/ranawatharsh/saravamhack.git
 cd saravamhack
 npm install
 
-# 1) configure the key (never committed)
-cp .env.example .env        # Windows: copy .env.example .env
-# then edit .env:  SARVAM_API_KEY=sk_...
+# 1) configure environment (never committed)
+cp .env.example .env
+# edit .env:
+#   SARVAM_API_KEY=sk_...
+#   DATABASE_URL=postgresql://user:pass@host/db?sslmode=require
 
 # 2) run
-npm run dev                 # http://localhost:3000
+npm run dev        # http://localhost:3000
 ```
 
-Production build:
+Tables are created automatically and the demo hotel is seeded on the first request (watch `/api/health` → `"database": "connected"`).
 
-```bash
-npm run build
-npm run start               # http://localhost:3000
-```
+Production build: `npm run build && npm run start`.
 
-**Deploy to Vercel:** import the repo, add the `SARVAM_API_KEY` environment variable, and deploy — no database, storage or other services are needed. (Or from the CLI: `vercel deploy --env SARVAM_API_KEY=sk_...`.)
+**Deploy to Vercel:** import the repo, add `SARVAM_API_KEY` and `DATABASE_URL` (or install Neon Postgres from the Vercel Marketplace and connect it to the project), then deploy. No other services are required.
 
 ### Environment variables
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `SARVAM_API_KEY` | yes | Sarvam AI subscription key (`sk_...`). Server-side only. |
+| `SARVAM_API_KEY` | yes | Sarvam AI subscription key. Server-only. |
+| `DATABASE_URL` | yes | Postgres connection string (Neon, Supabase, RDS… any Postgres). |
 | `SARVAM_CHAT_MODEL` | no | Override the agent model (defaults to `sarvam-105b-conversations`). |
 
-### API routes
-
-| Route | Method | Purpose |
-| --- | --- | --- |
-| `/api/turn` | `POST` | The whole concierge turn. Accepts `multipart/form-data` with `audio` (Blob) **or** `text`, plus `history` (JSON) and `state` (JSON snapshot). Returns transcript, detected language, reply, audio data-URL, actions, updated state and timing metadata. |
-| `/api/health` | `GET` | `{ ok, keyConfigured, models }` — confirms the server sees the key and which model ids are wired. |
-| `/demo` | `GET` | Page that plays `public/demo.mp4` with a three-step explanation. |
+---
 
 ## Project structure
 
 ```
 app/
-  layout.tsx                 fonts (Fraunces + Plus Jakarta Sans), metadata
-  page.tsx                   renders <AtithiApp/>
-  globals.css                full design system (ivory · emerald · brass, responsive)
-  icon.svg                   favicon
-  demo/page.tsx              /demo page with the 15-second video
-  api/turn/route.ts          the voice/text turn endpoint (STT → agent → TTS)
-  api/health/route.ts        config + model info
+  page.tsx                    landing page (product, pricing, integrations)
+  login/page.tsx, signup/     auth pages
+  onboarding/page.tsx         guided hotel setup (owner)
+  admin/                      layout (owner guard) + overview, rooms, menu, info, staff, integrations
+  desk/page.tsx               front desk dashboard (staff or owner)
+  r/[slug]/[room]/page.tsx    guest portal (validates room key; handles invalid/vacant states)
+  demo/page.tsx, demo.mp4     the short demo clip page
+  api/public/turn, room       guest turn + polling (room-key auth)
+  api/auth/*                  signup, login, demo login, logout
+  api/desk/*                  live state + status updates (session auth)
+  api/admin/*                 property, rooms (+bulk, [id]), menu (+[id]), staff (+[id]), integrations (owner auth)
+  api/v1/*                    PMS API: rooms, rooms/checkin, rooms/checkout, state (x-api-key auth)
+  api/qr, api/health          QR SVG + status
+  globals.css                 full design system (ivory · emerald · brass) + landing/auth/admin styles
 components/
-  AtithiApp.tsx              shell, view tabs, voice engine, persistence, cross-tab sync
-  GuestView.tsx              voice stage, conversation, stay card, prompt chips, activity
-  StaffView.tsx              KPIs, live queue, status controls, folios, wake-up calls
-  Icons.tsx                  hand-drawn stroke icon set (no icon library)
+  GuestPortal.tsx             guest voice engine: call mode, STT/TTS round-trip, polling
+  GuestView.tsx               voice stage, conversation, stay card, menu-driven prompts, activity
+  DeskClient.tsx, StaffView.tsx   live front-desk dashboard with 4s polling + optimistic status updates
+  Icons.tsx                   hand-drawn stroke icon set
+  admin/                      AdminShell, LoginForm, SignupForm, OnboardingClient, RoomsClient, MenuClient,
+                              StaffClient, IntegrationsClient, HotelProfileForm
 lib/
-  types.ts                   shared domain types
-  hotel.ts                   static property config: rooms, guests, menu, prompts
-  state.ts                   seed state, totals, INR formatting, state validation
-  language.ts                script detection, language labels, speech-language mapping
-  format.ts                  labels, relative time, clock formatting
-  sarvam.ts                  server-only Sarvam clients (Saaras, 105B, Bulbul, Mayura)
-  tools.ts                   9 tool schemas + validated executors + action cards
-  agent.ts                   system prompt + tool-calling loop + fallbacks
-public/
-  demo.mp4, demo-poster.jpg  the 15-second demo clip and poster
-  og.jpg                     1200×630 Open Graph / WhatsApp share preview
+  db.ts, seed.ts              pooled Postgres client, schema DDL, race-safe demo seed, starter menu/facts
+  auth.ts, password.ts        scrypt hashing, hashed session tokens, HttpOnly cookies, auth context
+  repo.ts                     tenant-scoped data access: properties, rooms, menu, folio, orders, tickets, snapshots
+  tools.ts, agent.ts          DB-backed tool executors + prompt building + Sarvam-105B tool loop
+  sarvam.ts                   server-only Sarvam clients (Saaras, 105B, Bulbul, Mayura) + fallbacks
+  api-auth.ts                 route guards (owner / user / api key)
+  webhook.ts                  outbound webhook delivery
+  hotel.ts, types.ts, format.ts, language.ts, state.ts, server-origin.ts
+public/                       demo.mp4, demo-poster.jpg, og.jpg
 scripts/
-  smoke.mjs                  live smoke test of all four Sarvam endpoints
-  e2e.mjs                    full text-turn suite: FAQ, order, Hindi, checkout guard
-  e2e2.mjs                   late checkout, wake-up, taxi, escalation, Hinglish
-  make-guest-audio.mjs       generates the demo guest WAVs via Bulbul
-  ui-test.mjs                Playwright UI test + screenshots with a fake microphone
-  first-run-test.mjs         onboarding, checkout → Start over, Front Desk shortcut, mobile overflow
-  call-mode-test.mjs         one tap → multi-turn call, quiet pause, resume, barge-in, End call
-  menu-guard-test.mjs        off-menu requests: apologise, offer an alternative, never order/charge
-  record-demo.mjs            records + muxes the 13.6-second demo video
-  verify-live.mjs            checks the deployed production site end-to-end
-docs/                        README screenshots and demo poster
-TESTING.md                   Checkpoint 3 tester kit, feedback questions, first-run fixes
+  smoke.mjs                   Sarvam API smoke test (no DB needed)
+  e2e.mjs                     full API + product suite (59 checks): signup → admin → guest turns → desk → PMS → webhook → cleanup
+  menu-guard-test.mjs         off-menu exception guard on a throwaway hotel (3 cases)
+  ui-test.mjs                 Playwright browser suite (23 checks) with fake microphone
+  make-guest-audio.mjs        generates the fake-mic guest WAV via Bulbul
+  verify-live.mjs             read-only verification of the deployed production app
+docs/                         README screenshots
+TESTING.md                    Checkpoint 3 usability kit + first-run fixes
+SUBMISSION.md                 Checkpoint 2 write-up
 ```
 
-## Scripts & testing
+## Testing
 
-All scripts load `SARVAM_API_KEY` from `.env` (or the process environment).
+```bash
+npm run typecheck        # TypeScript strict
+npm run smoke            # live Sarvam APIs: Bulbul (en+hi), Saaras round-trip, 105B tool call, Mayura
+npm run test:e2e         # full API suite (needs the app running; BASE_URL to target prod; creates + deletes a throwaway hotel)
+npm run test:menu-guard  # off-menu requests: apologise + alternative + no order/charge (throwaway hotel)
+npm run test:ui          # Playwright: landing, demo guest portal, login/demo desk, admin pages, QR, fake-mic voice call, desk queue, mobile overflow
+npm run verify:live      # read-only checks against https://atithi-voice-concierge.vercel.app
+```
 
-| Command | What it checks |
-| --- | --- |
-| `npm run typecheck` | TypeScript strict check |
-| `npm run smoke` | Direct live smoke test: Bulbul (English + Hindi), Saaras round-trip of the generated audio, Sarvam-105B tool calling, Mayura translation |
-| `npm run test:e2e` | Needs a running server: WiFi FAQ (no tools), room-service order with notes, Hindi housekeeping, maintenance, breakfast FAQ, two-step checkout (must not check out before confirmation, then completes), post-checkout order refusal |
-| `npm run test:e2e:extended` | Late checkout within/after 2 PM, wake-up call, airport taxi, urgent escalation, Hinglish order, unknown-policy escalation, bill anytime |
-| `npm run test:ui` | Chrome via Playwright with a fake microphone: text prompts, a real voice turn (fake mic plays `scripts/.tmp/guest-order.wav`), dashboard KPIs, mobile overflow check, console error check, screenshots into `scripts/.tmp/shots/` |
-| `npm run test:first-run` | Fresh-visitor checks: onboarding strip shows once and disappears after the first message, Front Desk shortcut, checkout → banner → Start over flow, footer feedback link, mobile overflow = 0, zero console errors |
-| `npm run test:call` | Call mode with fake mics: one tap starts a call; with a looping guest voice, **two orders are placed in one call without touching the orb**; with a silent mic, listening pauses quietly ("Still on the call", no error), tapping resumes, typed messages work on the call, tapping the orb mid-reply interrupts (barge-in), and End call removes all call UI and stops further turns |
-| `npm run test:menu-guard` | Off-menu exception path (3 cases, runs against the live URL by default): Atithi apologises, names the unavailable item, offers a specific in-menu alternative with its price, places **no** order and invents no dish/price |
-| `npm run demo:audio` / `npm run demo:record` | Regenerate the guest WAVs and re-record/remux `public/demo.mp4` + poster |
-| `npm run verify:live` | Checks the deployed site: health, home, `/demo`, video file and one real `/api/turn` order |
+Latest results against **production**: `test:e2e` **59/59**, `test:menu-guard` **3/3**, `test:ui` **23/23** with 0 console errors, `verify:live` all passed.
 
-Honest current limitations: the demo property and its PMS are simulated in local state (no real property-management or payment integration yet), express checkout marks the bill settled and emails are simulated, and the voice loop uses press-to-talk with automatic end-of-speech detection rather than always-on streaming. These are deliberate scope choices for the hackathon; the architecture leaves clear seams for a real PMS and telephony.
+The 13.6 s clip at `public/demo.mp4` was recorded on the earlier single-screen layout (guest + front desk tabs on one page) with a real Chrome fake-mic voice line + real API responses; the exact same flow now runs between `/r/aranya/204` (guest) and `/desk` (staff).
 
-## What's next
+## Honest limitations & roadmap
 
-- Plug a real PMS/folio API and payment gateway behind the existing tool executor (the agent layer doesn't change).
-- Phone number + WhatsApp channel (Saaras/Bulbul in the same pipeline, or Sarvam Voice Agents for telephony) so guests can call from their own phones.
-- Realtime streaming STT/TTS + TTS HTTP streaming for sub-second perceived latency; barge-in via server VAD.
-- Ops analytics: peak order windows, recurring room issues, staff response times; multi-property menu and policy editor.
-- Beta Testers track: drop in **Bulbul v4 Pro** voices for even more expressive, persona-driven guest replies.
+- **Payments:** express checkout settles the folio and records the checkout; no payment gateway (Razorpay/Stripe) is wired yet. Real folios are seeded/tracked in our DB — a production rollout should sync with the hotel's PMS as the source of truth.
+- **PMS integration** is an inbound REST API + outbound webhooks with one API key per property; pre-built connectors for Opera/eZee/IDS/Hotelogix are not included.
+- **Accounts:** email + password only — no email verification, password reset, 2FA, or SSO yet. Sessions don't rotate on password change.
+- **Multi-property groups:** each owner account manages one property; a group/chain dashboard is not built yet.
+- **Voice:** turn-based call mode (auto re-listen after each reply; tap to interrupt). Always-on streaming / voice barge-in needs realtime streaming STT+TTS.
+- **Simulated bits:** checkout email is a confirmation message (no email provider); demo hotel data is fictional; webhooks have no retry queue; no rate limiting on public endpoints.
+- **Next:** Razorpay checkout + real folio sync, WhatsApp/phone channels on the same brain, group dashboard, 2FA + password reset, streaming voice, deeper PMS connectors.
 
 ## Hackathon
 
-- **Event:** Sarvam Year-End Hackathon (Dec 25–30) · [event page](https://sarvam-year-end-hackathon.vercel.app/)
-- **Track:** Stop Procrastinating — *“Build an agent that gets everyday tasks done for you.”* Atithi is an agent that gets the everyday requests of a hotel stay done — in one spoken sentence.
-- **Checkpoint 2 ("It's Alive!") answers:** see [`SUBMISSION.md`](SUBMISSION.md).
-- **Checkpoint 3 (usability test) kit:** see [`TESTING.md`](TESTING.md) — friend invite message, feedback questions, answer template and the first-run fixes made before sharing.
+- **Event:** Sarvam Year-End Hackathon (Dec 25–30, 2026) · [event page](https://sarvam-year-end-hackathon.vercel.app/)
+- **Track:** Stop Procrastinating — an agent that gets everyday tasks done for you.
+- **Checkpoint 2 ("It's Alive!") write-up:** [`SUBMISSION.md`](SUBMISSION.md)
+- **Checkpoint 3 (usability test) kit:** [`TESTING.md`](TESTING.md)
+- **v2 (Dec 28):** evolved from the single-hotel hackathon demo into a multi-tenant product — Postgres + Neon, accounts & sessions, hotel onboarding, admin (rooms/QR/menu/facts/staff), tenant-scoped agent tools, live desk, PMS API + webhooks, landing page.
