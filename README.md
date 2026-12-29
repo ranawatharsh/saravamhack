@@ -9,7 +9,7 @@ Built for the **Sarvam Year-End Hackathon** · Track: **Stop Procrastinating** �
 **Live:** https://atithi-voice-concierge.vercel.app
 **Guest demo (Room 204):** https://atithi-voice-concierge.vercel.app/r/aranya/204?k=aranya-204-demo
 **Hotel login / demo front desk:** https://atithi-voice-concierge.vercel.app/login
-**13s demo clip:** https://atithi-voice-concierge.vercel.app/demo
+**2-minute walkthrough:** https://atithi-voice-concierge.vercel.app/demo · **13s short clip:** https://atithi-voice-concierge.vercel.app/demo#short
 **Repo:** https://github.com/ranawatharsh/saravamhack
 
 ![Atithi landing page](docs/landing.jpg)
@@ -253,17 +253,20 @@ lib/
   api-auth.ts                 route guards (owner / user / api key)
   webhook.ts                  outbound webhook delivery
   hotel.ts, types.ts, format.ts, language.ts, state.ts, server-origin.ts
-public/                       demo.mp4, demo-poster.jpg, og.jpg
+public/                       demo-full.mp4 (2-min walkthrough) + demo-full-poster.jpg, demo.mp4 (13s clip) + demo-poster.jpg, og.jpg
 scripts/
   smoke.mjs                   Sarvam API smoke test (no DB needed)
-  e2e.mjs                     full API + product suite (59 checks): signup → admin → guest turns → desk → PMS → webhook → cleanup
+  e2e.mjs                     full API + product suite (61 checks): signup → admin → guest turns → desk → PMS → webhook → cleanup
   menu-guard-test.mjs         off-menu exception guard on a throwaway hotel (3 cases)
-  ui-test.mjs                 Playwright browser suite (23 checks) with fake microphone
+  ui-test.mjs                 Playwright browser suite (25 checks) with fake microphone
   make-guest-audio.mjs        generates the fake-mic guest WAV via Bulbul
+  make-final-narration.mjs    generates the 2-minute walkthrough voiceover with Bulbul v4 Flash
+  record-final-demo.mjs       records the live app and mixes voiceover + guest + live reply + captions into public/demo-full.mp4
   verify-live.mjs             read-only verification of the deployed production app
 docs/                         README screenshots
 TESTING.md                    Checkpoint 3 usability kit + first-run fixes
 SUBMISSION.md                 Checkpoint 2 write-up
+FINAL_SUBMISSION.md           Final submission copy-paste answers + pre-submit checklist
 ```
 
 ## Testing
@@ -279,7 +282,7 @@ npm run verify:live      # read-only checks against https://atithi-voice-concier
 
 Latest results against **production**: `test:e2e` **61/61**, `test:menu-guard` **3/3**, `test:ui` **25/25** with 0 console errors, `verify:live` all passed.
 
-The 13.6 s clip at `public/demo.mp4` was recorded on the earlier single-screen layout (guest + front desk tabs on one page) with a real Chrome fake-mic voice line + real API responses; the exact same flow now runs between `/r/aranya/204` (guest) and `/desk` (staff).
+The **2-minute walkthrough** (`public/demo-full.mp4`, 2:25, 1080p, voiceover by Bulbul v4 Flash + captions) was recorded live on the production app: landing → Room 204 voice call (real Saaras → 105B tools → Bulbul) → order card + folio → front-desk queue with status changes → admin rooms/QR, menu, hotel facts → PMS API & webhooks → closing. The **13.6 s short clip** (`public/demo.mp4`) shows the voice turn + desk hand-off on the earlier single-screen layout. Both play from `/demo`; the recording scripts are `scripts/make-final-narration.mjs` + `scripts/record-final-demo.mjs`.
 
 ## Honest limitations & roadmap
 
@@ -298,3 +301,4 @@ The 13.6 s clip at `public/demo.mp4` was recorded on the earlier single-screen l
 - **Checkpoint 2 ("It's Alive!") write-up:** [`SUBMISSION.md`](SUBMISSION.md)
 - **Checkpoint 3 (usability test) kit:** [`TESTING.md`](TESTING.md)
 - **v2 (Dec 28):** evolved from the single-hotel hackathon demo into a multi-tenant product — Postgres + Neon, accounts & sessions, hotel onboarding, admin (rooms/QR/menu/facts/staff), tenant-scoped agent tools, live desk, PMS API + webhooks, landing page.
+- **Final submission (Dec 29):** 2-minute walkthrough recorded on production, `FINAL_SUBMISSION.md` with ready answers, test accounts and a private-window link checklist.
